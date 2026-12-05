@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/context/cart";
 import { orderSummary } from "@/lib/catalog";
-import { LOCATION_BY_ID, defaultLocationId } from "@/lib/locations";
+import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
 import { displayStatus, isUpcoming } from "@/lib/orders-ui";
 import { normalizePhone } from "@/lib/phone";
 import type { OrderRecord } from "@/lib/storage";
 
 export default function OrdersPage() {
   const router = useRouter();
+  const { config } = useCheckoutConfig();
   const { customerPhone, setCustomer } = useCart();
   const [phone, setPhone] = useState(customerPhone);
   const [orders, setOrders] = useState<OrderRecord[] | null>(null);
@@ -82,7 +83,7 @@ export default function OrdersPage() {
       )}
 
       {upcoming.map((o) => {
-        const loc = LOCATION_BY_ID[o.pickup_location] ?? LOCATION_BY_ID[defaultLocationId()];
+        const loc = resolvePickupLocation(o.pickup_location, config);
         return (
           <button
             key={o.order_id}

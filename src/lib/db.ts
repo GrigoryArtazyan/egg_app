@@ -18,6 +18,13 @@ export async function ensureSchema() {
         );
       `;
       await sql`
+        CREATE TABLE IF NOT EXISTS app_config (
+          key TEXT PRIMARY KEY,
+          value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `;
+      await sql`
         CREATE TABLE IF NOT EXISTS orders (
           order_id TEXT PRIMARY KEY,
           phone TEXT NOT NULL,

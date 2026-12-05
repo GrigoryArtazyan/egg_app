@@ -6,11 +6,12 @@ import { useEffect, useState } from "react";
 import { PickupMap } from "@/components/PickupMap";
 import { useCart } from "@/context/cart";
 import { PACKS } from "@/lib/catalog";
-import { LOCATION_BY_ID, defaultLocationId } from "@/lib/locations";
+import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
 import { displayStatus, formatPlaced, isUpcoming } from "@/lib/orders-ui";
 import type { OrderRecord } from "@/lib/storage";
 
 export default function OrderDetailPage() {
+  const { config } = useCheckoutConfig();
   const params = useParams();
   const id = String(params.id);
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function OrderDetailPage() {
     return <p className="px-5 py-10">Loading…</p>;
   }
 
-  const loc = LOCATION_BY_ID[order.pickup_location] ?? LOCATION_BY_ID[defaultLocationId()];
+  const loc = resolvePickupLocation(order.pickup_location, config);
   const upcoming = isUpcoming(order) && order.status !== "cancelled";
   const when = `${order.pickup_date} · ${loc.time}`;
   const status = displayStatus(order);
