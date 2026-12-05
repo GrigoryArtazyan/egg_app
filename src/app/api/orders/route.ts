@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonStorageError } from "@/lib/api-storage";
 import { cartTotals } from "@/lib/catalog";
+import { jamTotal } from "@/lib/jams";
 import { normalizePhone } from "@/lib/phone";
 import { addOrder, ordersForPhone, upsertCustomer } from "@/lib/storage";
 
@@ -36,7 +37,9 @@ export async function POST(req: Request) {
     if (!pickup_date) return NextResponse.json({ error: "pickup_date required" }, { status: 400 });
     if (trays + dozens === 0) return NextResponse.json({ error: "empty order" }, { status: 400 });
 
-    const { totalEggs, totalPrice } = cartTotals(trays, dozens);
+    const { totalEggs, totalPrice: eggPrice } = cartTotals(trays, dozens);
+    const jars = (body.jars ?? {}) as Record<string, number>;
+    const totalPrice = eggPrice + jamTotal(jars);
     await upsertCustomer(phone, name);
     const order_id = await addOrder({
       phone,
