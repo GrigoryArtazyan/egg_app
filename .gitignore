@@ -22,5 +22,8 @@ env/
 # Streamlit secrets (never commit — contains admin password)
 .streamlit/secrets.toml
 
+# Google service-account keys (never commit)
+.secrets/
+
 # Local app data (orders, customers, phone numbers)
 data/
