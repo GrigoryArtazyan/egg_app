@@ -124,7 +124,10 @@ export default function CheckoutPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not save order");
+      if (!res.ok) {
+        const hint = typeof data.hint === "string" ? ` ${data.hint}` : "";
+        throw new Error(`${data.error ?? "Could not save order"}${hint}`);
+      }
       setCustomer(name.trim(), norm);
       const eggPart = orderSummary(trays, dozens);
       const jamPart = jamOrderSummary(jars);
@@ -392,7 +395,7 @@ export default function CheckoutPage() {
         className="relative z-auto"
         subtitle={stickySub}
         total={grandTotal}
-        label={sending ? "Reserving…" : "Confirm order"}
+        label={sending ? "Reserving" : "Confirm order"}
         disabled={sending}
         showIcon={false}
         innerClassName="max-w-xl"

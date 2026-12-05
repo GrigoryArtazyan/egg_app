@@ -5,8 +5,11 @@ import type { AdminLocation, AppConfig, OpenDate } from "@/lib/admin-types";
 import { checkoutConfigFromAppConfig, type CheckoutConfig } from "@/lib/checkout-config";
 import { DEFAULT_CONFIG } from "@/lib/config-defaults";
 import { ensureSchema, hasPostgres } from "@/lib/db";
+import { APP_CONFIG_HEADERS, sheetsGetRecords, sheetsSaveRecords } from "@/lib/google-sheets-client";
+import { requireWritableStorage, storageBackend, StorageUnavailableError, usingSheets } from "@/lib/storage-backend";
 
 const CONFIG_KEY = "farm_config";
+const CONFIG_SHEET_TAB = "app_config";
 const DATA_PATH = path.join(process.cwd(), "data", "config.json");
 
 function parseStoredValue(value: unknown): Partial<AppConfig> | null {
@@ -45,12 +48,38 @@ function normalizeConfig(raw: Partial<AppConfig> | null): AppConfig {
   return { locations, openDates };
 }
 
+async function upsertAppConfigRow(config: AppConfig) {
+  const json = JSON.stringify(config);
+  await sql.query(
+    `INSERT INTO app_config (key, value, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [CONFIG_KEY, json],
+  );
+}
+
 async function seedAppConfigRow(initial: AppConfig) {
-  await sql`
-    INSERT INTO app_config (key, value)
-    VALUES (${CONFIG_KEY}, ${JSON.stringify(initial)})
-    ON CONFLICT (key) DO NOTHING
-  `;
+  const json = JSON.stringify(initial);
+  await sql.query(
+    `INSERT INTO app_config (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO NOTHING`,
+    [CONFIG_KEY, json],
+  );
+}
+
+async function readAppConfigFromSheets(): Promise<AppConfig | null> {
+  const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS);
+  const row = rows.find((r) => r.key === CONFIG_KEY);
+  if (!row?.value) return null;
+  return normalizeConfig(parseStoredValue(row.value));
+}
+
+async function saveAppConfigToSheets(config: AppConfig) {
+  const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS);
+  const others = rows.filter((r) => r.key !== CONFIG_KEY);
+  await sheetsSaveRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS, [
+    ...others,
+    { key: CONFIG_KEY, value: JSON.stringify(config) },
+  ]);
 }
 
 async function readAppConfigFromPostgres(): Promise<AppConfig | null> {
@@ -63,6 +92,18 @@ async function readAppConfigFromPostgres(): Promise<AppConfig | null> {
 
 export async function getAppConfig(): Promise<AppConfig> {
   const fallback = normalizeConfig(null);
+
+  if (usingSheets()) {
+    try {
+      const existing = await readAppConfigFromSheets();
+      if (existing) return existing;
+      await saveAppConfigToSheets(fallback);
+      return fallback;
+    } catch (err) {
+      console.error("[config] Google Sheets read failed, using defaults:", err);
+      return fallback;
+    }
+  }
 
   if (hasPostgres()) {
     try {
@@ -93,17 +134,31 @@ export async function getAppConfig(): Promise<AppConfig> {
 
 export async function saveAppConfig(config: AppConfig): Promise<AppConfig> {
   const normalized = normalizeConfig(config);
-  if (hasPostgres()) {
-    await ensureSchema();
-    await sql`
-      INSERT INTO app_config (key, value, updated_at)
-      VALUES (${CONFIG_KEY}, ${JSON.stringify(normalized)}, NOW())
-      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-    `;
+  if (usingSheets()) {
+    await saveAppConfigToSheets(normalized);
     return normalized;
   }
+  if (hasPostgres()) {
+    await ensureSchema();
+    await upsertAppConfigRow(normalized);
+    return normalized;
+  }
+  requireWritableStorage();
+  if (storageBackend() === "unavailable") {
+    throw new StorageUnavailableError(
+      "NO_DATABASE",
+      "Admin pickup settings cannot be saved on Vercel without Google Sheets or Postgres.",
+    );
+  }
   await mkdir(path.dirname(DATA_PATH), { recursive: true });
-  await writeFile(DATA_PATH, JSON.stringify(normalized, null, 2), "utf8");
+  try {
+    await writeFile(DATA_PATH, JSON.stringify(normalized, null, 2), "utf8");
+  } catch (err) {
+    throw new StorageUnavailableError(
+      "READ_ONLY_FS",
+      err instanceof Error ? err.message : "Could not write config",
+    );
+  }
   return normalized;
 }
 

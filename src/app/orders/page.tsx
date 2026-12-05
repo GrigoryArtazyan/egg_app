@@ -15,7 +15,7 @@ import type { OrderRecord } from "@/lib/storage";
 export default function OrdersPage() {
   const router = useRouter();
   const { config } = useCheckoutConfig();
-  const { customerPhone, setCustomer } = useCart();
+  const { customerName, customerPhone, setCustomer } = useCart();
   const [phone, setPhone] = useState(customerPhone);
   const [orders, setOrders] = useState<OrderRecord[] | null>(null);
   const [error, setError] = useState("");
@@ -27,10 +27,17 @@ export default function OrdersPage() {
 
   async function load(raw: string) {
     setError("");
-    const res = await fetch(`/api/orders?phone=${encodeURIComponent(raw)}`);
+    const norm = normalizePhone(raw);
+    if (!norm) {
+      setError("Please enter a valid mobile number.");
+      setOrders(null);
+      return;
+    }
+    const res = await fetch(`/api/orders?phone=${encodeURIComponent(norm)}`);
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error ?? "Could not load orders");
+      const hint = typeof data.hint === "string" ? ` ${data.hint}` : "";
+      setError(`${data.error ?? "Could not load orders"}${hint}`);
       setOrders(null);
       return;
     }
@@ -44,7 +51,7 @@ export default function OrdersPage() {
       setError("Please enter a valid mobile number.");
       return;
     }
-    setCustomer(customerPhone || "", norm);
+    setCustomer(customerName, norm);
     await load(norm);
   }
 
