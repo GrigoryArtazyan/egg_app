@@ -1,7 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* Stable project URL on Vercel; custom domain is configured once in the dashboard. */
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "cdn.magicpatterns.com",
+        pathname: "/patterns/generated-images/**",
+      },
+    ],
+  },
 };
 
 export default nextConfig;

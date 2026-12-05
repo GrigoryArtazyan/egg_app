@@ -11,6 +11,8 @@ export type Pack = {
   count: number;
   price: number;
   note: string;
+  /** Product hero image on the shop screen */
+  imageSrc: string;
 };
 
 export const PACKS: Pack[] = [
@@ -20,6 +22,8 @@ export const PACKS: Pack[] = [
     count: EGGS_PER_TRAY,
     price: PRICE_TRAY,
     note: "Best value for families & bakers",
+    imageSrc:
+      "https://cdn.magicpatterns.com/patterns/generated-images/b9500b4e-dac7-44cf-9aaf-70af730ba42d.jpg",
   },
   {
     id: "dozen",
@@ -27,6 +31,8 @@ export const PACKS: Pack[] = [
     count: EGGS_PER_DOZEN,
     price: PRICE_DOZEN,
     note: "Classic carton for the week",
+    imageSrc:
+      "https://cdn.magicpatterns.com/patterns/generated-images/8c8c81b9-12ca-460d-9b79-28bc754ba667.jpg",
   },
 ];
 

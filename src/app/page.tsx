@@ -21,7 +21,7 @@ export default function ShopPage() {
               key={pack.id}
               pack={pack}
               qty={pack.id === "tray" ? trays : dozens}
-              imageSrc={pack.id === "tray" ? "/img/tray_eggs_image.png" : "/img/eggs_the_best_720.png"}
+              imageSrc={pack.imageSrc}
               onAdd={() => bump(pack.id, 1)}
               onBump={(d) => bump(pack.id, d)}
             />
