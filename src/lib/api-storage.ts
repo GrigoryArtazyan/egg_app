@@ -10,7 +10,7 @@ export function jsonStorageError(err: unknown) {
         code: err.code,
         hint:
           err.code === "NO_DATABASE"
-            ? "Vercel → Project → Storage → Postgres → Connect to this project, then redeploy."
+            ? "Set GOOGLE_SHEETS_SPREADSHEET_ID + GOOGLE_SERVICE_ACCOUNT_JSON in Vercel env, or connect Postgres."
             : undefined,
       },
       { status },

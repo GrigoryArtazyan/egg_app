@@ -7,8 +7,10 @@ import {
   requireWritableStorage,
   storageBackend,
   StorageUnavailableError,
+  usingSheets,
   wrapStorageError,
 } from "@/lib/storage-backend";
+import * as sheetStore from "@/lib/storage-sheets";
 
 export type OrderRecord = {
   order_id: string;
@@ -78,8 +80,20 @@ async function withDb<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
+async function withSheets<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    throw wrapStorageError(err);
+  }
+}
+
 export async function upsertCustomer(phone: string, name: string) {
   requireWritableStorage();
+  if (usingSheets()) {
+    await withSheets(() => sheetStore.sheetsUpsertCustomer(phone, name));
+    return;
+  }
   if (hasPostgres()) {
     await withDb(async () => {
       await sql`
@@ -114,6 +128,10 @@ export async function addOrder(input: {
   pickup_location: string;
 }): Promise<string> {
   requireWritableStorage();
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsAddOrder(input));
+  }
+
   const orderId = randomBytes(4).toString("hex").toUpperCase();
   const createdAt = new Date().toISOString();
 
@@ -155,8 +173,11 @@ export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
   if (storageBackend() === "unavailable") {
     throw new StorageUnavailableError(
       "NO_DATABASE",
-      "Order history requires a database on Vercel. Connect Postgres in the Vercel project settings.",
+      "Order history requires Google Sheets or Postgres on Vercel.",
     );
+  }
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsOrdersForPhone(phone));
   }
   if (hasPostgres()) {
     const { rows } = await withDb(
@@ -170,6 +191,9 @@ export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
 
 export async function getOrder(orderId: string): Promise<OrderRecord | null> {
   if (storageBackend() === "unavailable") return null;
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsGetOrder(orderId));
+  }
   if (hasPostgres()) {
     const { rows } = await withDb(
       () => sql`SELECT * FROM orders WHERE order_id = ${orderId} LIMIT 1`,
@@ -183,6 +207,9 @@ export async function getOrder(orderId: string): Promise<OrderRecord | null> {
 
 export async function updateOrderStatus(orderId: string, status: string): Promise<boolean> {
   requireWritableStorage();
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsUpdateOrderStatus(orderId, status));
+  }
   if (hasPostgres()) {
     const result = await withDb(
       () => sql`UPDATE orders SET status = ${status} WHERE order_id = ${orderId}`,
@@ -199,7 +226,10 @@ export async function updateOrderStatus(orderId: string, status: string): Promis
 
 export async function listAllOrders(): Promise<OrderRecord[]> {
   if (storageBackend() === "unavailable") {
-    throw new StorageUnavailableError("NO_DATABASE", "Admin orders require Postgres on Vercel.");
+    throw new StorageUnavailableError("NO_DATABASE", "Admin orders require Google Sheets or Postgres.");
+  }
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsListAllOrders());
   }
   if (hasPostgres()) {
     const { rows } = await withDb(() => sql`SELECT * FROM orders ORDER BY created_at DESC`);
@@ -211,6 +241,10 @@ export async function listAllOrders(): Promise<OrderRecord[]> {
 
 export async function saveAllOrders(orders: OrderRecord[]) {
   requireWritableStorage();
+  if (usingSheets()) {
+    await withSheets(() => sheetStore.sheetsSaveAllOrders(orders));
+    return;
+  }
   if (hasPostgres()) {
     await withDb(async () => {
       for (const o of orders) {

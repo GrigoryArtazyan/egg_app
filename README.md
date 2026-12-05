@@ -21,15 +21,18 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Without `POSTGRES_URL`, orders are stored in `data/*.json` on disk (local dev only — **Vercel cannot write files**, so production **must** use Postgres).
+Open [http://localhost:3000](http://localhost:3000). Locally, without Sheets or Postgres, orders go to `data/*.json`. On **Vercel**, use **Google Sheets** (same as the old Streamlit app) or Postgres — the filesystem is read-only.
 
 ## Deploy on Vercel (free hobby tier)
 
 1. **Fork or push** this repo to **your** GitHub account (original repo owner does not matter).
 2. [vercel.com/new](https://vercel.com/new) → Import the repo → Framework **Next.js** (auto-detected).
-3. **Storage → Postgres** (Neon): create a database and connect it to the project. Vercel sets `POSTGRES_URL` for you. Orders persist across deploys.
+3. **Storage (pick one)**  
+   - **Google Sheets (recommended if you used Streamlit):** see [Google Sheets setup](#google-sheets-setup) below. No Vercel Postgres required.  
+   - **Postgres (Neon):** Vercel **Storage → Postgres** → connect. Sets `POSTGRES_URL`.
 4. **Environment variables** (Project → Settings → Environment Variables):
    - `ADMIN_PASSWORD` — same role as the old `admin_password` secret.
+   - If using Sheets: `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`.
 5. Deploy. Every `git push` updates the app; **URLs do not change**.
 
 ### Stable URL (no new domain on every fix)
@@ -79,6 +82,25 @@ src/
 public/img/      # product photos
 legacy/streamlit/  # previous Python app
 ```
+
+## Google Sheets setup
+
+Same spreadsheet layout as `legacy/streamlit/egg_app/storage.py`:
+
+| Tab | Row 1 headers |
+| --- | --- |
+| `customers` | `phone`, `name`, `first_seen` |
+| `orders` | `order_id`, `phone`, `name`, `trays`, `dozens`, `total_eggs`, `total_price`, `pickup_date`, `pickup_location`, `created_at`, `status` |
+| `app_config` | `key`, `value` (admin pickup settings; row `farm_config` + JSON in `value`) |
+
+1. Enable **Google Sheets API**, create a **service account**, download JSON key.
+2. Create a spreadsheet with the three tabs above (header row exactly as shown).
+3. Share the spreadsheet with the service account email (**Editor**).
+4. Set env vars (`.env.local` or Vercel):
+   - `GOOGLE_SHEETS_SPREADSHEET_ID` — ID from the sheet URL.
+   - `GOOGLE_SERVICE_ACCOUNT_JSON` — paste the full JSON (single line on Vercel), **or** locally `GOOGLE_SERVICE_ACCOUNT_FILE` pointing at the key file.
+
+If both Sheets and `POSTGRES_URL` are set, **Sheets wins** (matches “use spreadsheet instead of database”).
 
 ## Legacy Streamlit (optional)
 

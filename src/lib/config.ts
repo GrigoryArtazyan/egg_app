@@ -5,9 +5,11 @@ import type { AdminLocation, AppConfig, OpenDate } from "@/lib/admin-types";
 import { checkoutConfigFromAppConfig, type CheckoutConfig } from "@/lib/checkout-config";
 import { DEFAULT_CONFIG } from "@/lib/config-defaults";
 import { ensureSchema, hasPostgres } from "@/lib/db";
-import { requireWritableStorage, storageBackend, StorageUnavailableError } from "@/lib/storage-backend";
+import { APP_CONFIG_HEADERS, sheetsGetRecords, sheetsSaveRecords } from "@/lib/google-sheets-client";
+import { requireWritableStorage, storageBackend, StorageUnavailableError, usingSheets } from "@/lib/storage-backend";
 
 const CONFIG_KEY = "farm_config";
+const CONFIG_SHEET_TAB = "app_config";
 const DATA_PATH = path.join(process.cwd(), "data", "config.json");
 
 function parseStoredValue(value: unknown): Partial<AppConfig> | null {
@@ -64,6 +66,22 @@ async function seedAppConfigRow(initial: AppConfig) {
   );
 }
 
+async function readAppConfigFromSheets(): Promise<AppConfig | null> {
+  const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS);
+  const row = rows.find((r) => r.key === CONFIG_KEY);
+  if (!row?.value) return null;
+  return normalizeConfig(parseStoredValue(row.value));
+}
+
+async function saveAppConfigToSheets(config: AppConfig) {
+  const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS);
+  const others = rows.filter((r) => r.key !== CONFIG_KEY);
+  await sheetsSaveRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS, [
+    ...others,
+    { key: CONFIG_KEY, value: JSON.stringify(config) },
+  ]);
+}
+
 async function readAppConfigFromPostgres(): Promise<AppConfig | null> {
   await ensureSchema();
   const { rows } = await sql`SELECT value FROM app_config WHERE key = ${CONFIG_KEY} LIMIT 1`;
@@ -74,6 +92,18 @@ async function readAppConfigFromPostgres(): Promise<AppConfig | null> {
 
 export async function getAppConfig(): Promise<AppConfig> {
   const fallback = normalizeConfig(null);
+
+  if (usingSheets()) {
+    try {
+      const existing = await readAppConfigFromSheets();
+      if (existing) return existing;
+      await saveAppConfigToSheets(fallback);
+      return fallback;
+    } catch (err) {
+      console.error("[config] Google Sheets read failed, using defaults:", err);
+      return fallback;
+    }
+  }
 
   if (hasPostgres()) {
     try {
@@ -104,6 +134,10 @@ export async function getAppConfig(): Promise<AppConfig> {
 
 export async function saveAppConfig(config: AppConfig): Promise<AppConfig> {
   const normalized = normalizeConfig(config);
+  if (usingSheets()) {
+    await saveAppConfigToSheets(normalized);
+    return normalized;
+  }
   if (hasPostgres()) {
     await ensureSchema();
     await upsertAppConfigRow(normalized);
@@ -113,7 +147,7 @@ export async function saveAppConfig(config: AppConfig): Promise<AppConfig> {
   if (storageBackend() === "unavailable") {
     throw new StorageUnavailableError(
       "NO_DATABASE",
-      "Admin pickup settings cannot be saved on Vercel without Postgres.",
+      "Admin pickup settings cannot be saved on Vercel without Google Sheets or Postgres.",
     );
   }
   await mkdir(path.dirname(DATA_PATH), { recursive: true });

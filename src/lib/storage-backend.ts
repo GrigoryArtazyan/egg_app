@@ -1,6 +1,7 @@
 import { postgresConnectionString } from "@vercel/postgres";
+import { googleSheetsConfigured } from "@/lib/google-sheets-client";
 
-export type StorageBackend = "postgres" | "filesystem" | "unavailable";
+export type StorageBackend = "sheets" | "postgres" | "filesystem" | "unavailable";
 
 export type StorageErrorCode = "NO_DATABASE" | "READ_ONLY_FS" | "DB_ERROR";
 
@@ -24,7 +25,13 @@ export function postgresConfigured() {
   return Boolean(postgresConnectionString("pool") ?? postgresConnectionString("direct"));
 }
 
+export function usingSheets() {
+  return googleSheetsConfigured();
+}
+
+/** Sheets (if configured) beats Postgres beats local JSON. */
 export function storageBackend(): StorageBackend {
+  if (googleSheetsConfigured()) return "sheets";
   if (postgresConfigured()) return "postgres";
   if (!isVercelDeployment()) return "filesystem";
   return "unavailable";
@@ -35,13 +42,13 @@ export function requireWritableStorage(): void {
   if (backend === "unavailable") {
     throw new StorageUnavailableError(
       "NO_DATABASE",
-      "Orders cannot be saved on Vercel without a database. In the Vercel project, open Storage → Postgres (Neon), connect it to this app, and redeploy so POSTGRES_URL is set.",
+      "No storage configured on Vercel. Set GOOGLE_SHEETS_SPREADSHEET_ID and GOOGLE_SERVICE_ACCOUNT_JSON (recommended), or connect Postgres (POSTGRES_URL).",
     );
   }
 }
 
 export function wrapStorageError(err: unknown): StorageUnavailableError {
   if (err instanceof StorageUnavailableError) return err;
-  const message = err instanceof Error ? err.message : "Database error";
+  const message = err instanceof Error ? err.message : "Storage error";
   return new StorageUnavailableError("DB_ERROR", message);
 }
