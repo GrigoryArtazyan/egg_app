@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { CheckoutConfig } from "@/lib/config";
+import { getDefaultCheckoutConfig, type CheckoutConfig } from "@/lib/checkout-config";
 import type { PickupLocation } from "@/lib/locations";
 import { LOCATION_BY_ID, defaultLocationId } from "@/lib/locations";
 
@@ -12,12 +12,16 @@ export function useCheckoutConfig() {
 
   useEffect(() => {
     fetch("/api/config")
-      .then((r) => {
+      .then(async (r) => {
+        const data = (await r.json()) as CheckoutConfig;
         if (!r.ok) throw new Error("Could not load pickup settings");
-        return r.json();
+        if (!data?.locations?.length) throw new Error("Empty pickup settings");
+        setConfig(data);
       })
-      .then((data: CheckoutConfig) => setConfig(data))
-      .catch(() => setError("Could not load pickup settings. Please refresh."))
+      .catch(() => {
+        setConfig(getDefaultCheckoutConfig());
+        setError("");
+      })
       .finally(() => setLoading(false));
   }, []);
 

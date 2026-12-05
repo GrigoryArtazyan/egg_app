@@ -11,6 +11,8 @@ export type Pack = {
   count: number;
   price: number;
   note: string;
+  /** Product hero image on the shop screen */
+  imageSrc: string;
 };
 
 export const PACKS: Pack[] = [
@@ -20,6 +22,7 @@ export const PACKS: Pack[] = [
     count: EGGS_PER_TRAY,
     price: PRICE_TRAY,
     note: "Best value for families & bakers",
+    imageSrc: "/img/tray.jpg",
   },
   {
     id: "dozen",
@@ -27,6 +30,7 @@ export const PACKS: Pack[] = [
     count: EGGS_PER_DOZEN,
     price: PRICE_DOZEN,
     note: "Classic carton for the week",
+    imageSrc: "/img/dozen.jpg",
   },
 ];
 
