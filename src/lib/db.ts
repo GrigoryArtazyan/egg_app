@@ -3,13 +3,18 @@ import { sql } from "@vercel/postgres";
 let schemaReady: Promise<void> | null = null;
 
 export function hasPostgres() {
-  return Boolean(process.env.POSTGRES_URL);
+  return Boolean(
+    process.env.POSTGRES_URL ||
+      process.env.POSTGRES_URL_NON_POOLING ||
+      process.env.DATABASE_URL,
+  );
 }
 
 export async function ensureSchema() {
   if (!hasPostgres()) return;
   if (!schemaReady) {
     schemaReady = (async () => {
+      try {
       await sql`
         CREATE TABLE IF NOT EXISTS customers (
           phone TEXT PRIMARY KEY,
@@ -39,6 +44,10 @@ export async function ensureSchema() {
           status TEXT NOT NULL DEFAULT 'pending'
         );
       `;
+      } catch (err) {
+        schemaReady = null;
+        throw err;
+      }
     })();
   }
   await schemaReady;
