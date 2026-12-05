@@ -11,6 +11,7 @@ export type Pack = {
   count: number;
   price: number;
   note: string;
+  /** Product hero image on the shop screen */
   imageSrc: string;
   alt: string;
 };
