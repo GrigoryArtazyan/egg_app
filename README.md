@@ -60,7 +60,10 @@ You do **not** need to move the GitHub repo or change DNS on each code fix — o
 | `/confirmed` | Success |
 | `/orders` | Order history (mobile lookup) |
 | `/orders/[id]` | Order detail / cancel |
-| `/admin` | Password-gated admin |
+| `/admin` | Sign in (redirects to dates when authed) |
+| `/admin/dates` | Pickup calendar (Magic Patterns Farm Admin) |
+| `/admin/locations` | Pickup spots & hours |
+| `/admin/orders` | Order table & rollups |
 
 ## Pickup dates
 
