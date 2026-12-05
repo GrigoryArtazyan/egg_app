@@ -6,6 +6,7 @@ import {
   sheetsGetRecords,
   sheetsSaveRecords,
 } from "@/lib/google-sheets-client";
+import { phonesMatch } from "@/lib/phone";
 import type { OrderRecord } from "@/lib/storage";
 
 const CUSTOMERS_TAB = "customers";
@@ -45,7 +46,7 @@ function orderToRecord(o: OrderRecord): Record<string, string> {
 
 export async function sheetsUpsertCustomer(phone: string, name: string) {
   const rows = await sheetsGetRecords(CUSTOMERS_TAB, CUSTOMERS_HEADERS);
-  if (rows.some((r) => r.phone === phone)) return;
+  if (rows.some((r) => phonesMatch(r.phone, phone))) return;
   await sheetsAppendRow(CUSTOMERS_TAB, CUSTOMERS_HEADERS, [
     phone,
     name,
@@ -84,7 +85,7 @@ export async function sheetsAddOrder(input: {
 export async function sheetsOrdersForPhone(phone: string): Promise<OrderRecord[]> {
   const rows = await sheetsGetRecords(ORDERS_TAB, ORDERS_HEADERS);
   return rows
-    .filter((r) => r.phone === phone)
+    .filter((r) => phonesMatch(r.phone, phone))
     .map(recordToOrder)
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }

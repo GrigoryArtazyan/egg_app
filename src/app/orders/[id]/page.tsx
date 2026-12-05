@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
+import { LoadingEgg } from "@/components/LoadingEgg";
 import { PickupMap } from "@/components/PickupMap";
 import { useCart } from "@/context/cart";
 import { PACKS } from "@/lib/catalog";
 import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
 import { displayStatus, formatPlaced, isUpcoming } from "@/lib/orders-ui";
+import { normalizePhone } from "@/lib/phone";
 import type { OrderRecord } from "@/lib/storage";
 
 export default function OrderDetailPage() {
@@ -26,13 +28,18 @@ export default function OrderDetailPage() {
       .then((d) => {
         if (d.order) {
           setOrder(d.order);
-          setCustomer(d.order.name, d.order.phone);
+          const phone = normalizePhone(d.order.phone) ?? d.order.phone;
+          setCustomer(d.order.name, phone);
         }
       });
   }, [id, setCustomer]);
 
   if (!order) {
-    return <p className="px-5 py-10">Loading…</p>;
+    return (
+      <div className="flex min-h-screen flex-col bg-cream font-sans text-ink">
+        <LoadingEgg message="Loading order" className="flex-1" />
+      </div>
+    );
   }
 
   const loc = resolvePickupLocation(order.pickup_location, config);
