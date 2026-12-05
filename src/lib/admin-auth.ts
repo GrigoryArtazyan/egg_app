@@ -3,6 +3,10 @@ import { cookies } from "next/headers";
 
 const COOKIE = "egg_admin";
 
+export function isAdminPasswordConfigured() {
+  return Boolean(process.env.ADMIN_PASSWORD?.length);
+}
+
 function adminToken() {
   const pwd = process.env.ADMIN_PASSWORD;
   if (!pwd) return null;
