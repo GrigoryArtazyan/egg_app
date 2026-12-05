@@ -21,7 +21,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Without `POSTGRES_URL`, orders are stored in `data/*.json` on disk.
+Open [http://localhost:3000](http://localhost:3000). Without `POSTGRES_URL`, orders are stored in `data/*.json` on disk (local dev only — **Vercel cannot write files**, so production **must** use Postgres).
 
 ## Deploy on Vercel (free hobby tier)
 
@@ -82,7 +82,16 @@ legacy/streamlit/  # previous Python app
 
 ## Legacy Streamlit (optional)
 
-The Streamlit app under `legacy/streamlit/` can store customers/orders in **Google Sheets** or local CSV.
+The Streamlit app under `legacy/streamlit/` stored customers/orders in **Google Sheets** or local CSV. The Next.js app uses **Postgres** (or local JSON). To copy old CSV data into Postgres once:
+
+```bash
+# export POSTGRES_URL from Vercel → Storage → your database → .env.local
+node scripts/import-streamlit-csv.mjs legacy/streamlit/data
+```
+
+Google Sheets data: export the `customers` and `orders` tabs to CSV in that folder first.
+
+The Streamlit app can still be used for reference:
 
 1. Enable **Google Sheets API**, create a service account, and put its JSON key in repo-root `.secrets/` (gitignored).
 2. Create a spreadsheet with `customers` and `orders` tabs; share it with the service account as Editor.

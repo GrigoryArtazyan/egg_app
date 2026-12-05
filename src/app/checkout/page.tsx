@@ -117,7 +117,10 @@ export default function CheckoutPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not save order");
+      if (!res.ok) {
+        const hint = typeof data.hint === "string" ? ` ${data.hint}` : "";
+        throw new Error(`${data.error ?? "Could not save order"}${hint}`);
+      }
       setCustomer(name.trim(), norm);
       const payload = {
         order_id: data.order_id,

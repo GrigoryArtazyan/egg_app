@@ -5,6 +5,7 @@ import type { AdminLocation, AppConfig, OpenDate } from "@/lib/admin-types";
 import { checkoutConfigFromAppConfig, type CheckoutConfig } from "@/lib/checkout-config";
 import { DEFAULT_CONFIG } from "@/lib/config-defaults";
 import { ensureSchema, hasPostgres } from "@/lib/db";
+import { requireWritableStorage, storageBackend, StorageUnavailableError } from "@/lib/storage-backend";
 
 const CONFIG_KEY = "farm_config";
 const DATA_PATH = path.join(process.cwd(), "data", "config.json");
@@ -45,12 +46,22 @@ function normalizeConfig(raw: Partial<AppConfig> | null): AppConfig {
   return { locations, openDates };
 }
 
+async function upsertAppConfigRow(config: AppConfig) {
+  const json = JSON.stringify(config);
+  await sql.query(
+    `INSERT INTO app_config (key, value, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+    [CONFIG_KEY, json],
+  );
+}
+
 async function seedAppConfigRow(initial: AppConfig) {
-  await sql`
-    INSERT INTO app_config (key, value)
-    VALUES (${CONFIG_KEY}, ${JSON.stringify(initial)})
-    ON CONFLICT (key) DO NOTHING
-  `;
+  const json = JSON.stringify(initial);
+  await sql.query(
+    `INSERT INTO app_config (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO NOTHING`,
+    [CONFIG_KEY, json],
+  );
 }
 
 async function readAppConfigFromPostgres(): Promise<AppConfig | null> {
@@ -95,15 +106,25 @@ export async function saveAppConfig(config: AppConfig): Promise<AppConfig> {
   const normalized = normalizeConfig(config);
   if (hasPostgres()) {
     await ensureSchema();
-    await sql`
-      INSERT INTO app_config (key, value, updated_at)
-      VALUES (${CONFIG_KEY}, ${JSON.stringify(normalized)}, NOW())
-      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
-    `;
+    await upsertAppConfigRow(normalized);
     return normalized;
   }
+  requireWritableStorage();
+  if (storageBackend() === "unavailable") {
+    throw new StorageUnavailableError(
+      "NO_DATABASE",
+      "Admin pickup settings cannot be saved on Vercel without Postgres.",
+    );
+  }
   await mkdir(path.dirname(DATA_PATH), { recursive: true });
-  await writeFile(DATA_PATH, JSON.stringify(normalized, null, 2), "utf8");
+  try {
+    await writeFile(DATA_PATH, JSON.stringify(normalized, null, 2), "utf8");
+  } catch (err) {
+    throw new StorageUnavailableError(
+      "READ_ONLY_FS",
+      err instanceof Error ? err.message : "Could not write config",
+    );
+  }
   return normalized;
 }
 
