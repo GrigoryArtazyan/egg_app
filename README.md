@@ -1,73 +1,78 @@
-# 🥚 Farm Fresh Egg App
+# 🥚 Farm Fresh Eggs
 
-A Streamlit pre-order app for farm-fresh eggs, styled from the
-[Magic Patterns «Compare & Order» prototype](https://www.magicpatterns.com/os/w3omwFo2xSDk7efyGqmpmX?file=dZ1edaagh6ky1VC7NvsLuu).
-Customers pick trays and/or dozens, choose a pickup date and location, and can
-return later via **Your orders** (mobile lookup) to see history or cancel an
-upcoming pickup.
+Next.js pre-order app for Abbotsford farm-fresh eggs ([Magic Patterns design](https://www.magicpatterns.com/os/w3omwFo2xSDk7efyGqmpmX?file=dZ1edaagh6ky1VC7NvsLuu)). Customers pick trays and/or dozens, choose pickup date & location, and can return via **Your orders**. Admin lives at `/admin`.
+
+The old Streamlit app is in `legacy/streamlit/` for reference only.
 
 ## Products
-
 
 | Option | Eggs | Price |
 | ------ | ---- | ----- |
 | Tray   | 30   | $22   |
 | Dozen  | 12   | $10   |
 
+## Local development
 
-## Setup
+```bash
+cp .env.example .env.local
+# Set ADMIN_PASSWORD in .env.local
 
-1. **Install dependencies**
-  ```bash
-   pip install -r requirements.txt
-  ```
-2. **Set the admin password.** Copy the example and edit it:
-  ```bash
-   cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-  ```
-   `secrets.toml` is gitignored — never commit it.
-3. **Run**
-  ```bash
-   streamlit run app.py
-  ```
-
-That's it — no external accounts or services needed.
-
-## Data
-
-Orders and customers are stored as plain CSV files in a local `data/` folder,
-created automatically on first order:
-
-- `data/customers.csv`
-- `data/orders.csv`
-
-`data/` is gitignored so customer info isn't committed.
-
-## Admin
-
-The admin page is hidden from the customer navigation. Reach it directly by
-adding `/admin` to the app URL (e.g. `http://localhost:8501/admin`), then enter
-your `admin_password`. From there you can view, **edit, and delete** orders in
-a table, filter by pickup date, download CSV, and see per-pickup rollups
-(trays, dozens, total eggs, revenue).
-
-## Project structure
-
-```text
-egg_app/
-├── app.py                  # customer order flow
-├── pages/admin.py          # password-gated admin view (served at /admin)
-├── egg_app/
-│   ├── __init__.py         # constants + pricing helpers
-│   ├── storage.py          # local CSV data layer
-│   ├── dates.py            # last-Saturday-of-month logic
-│   └── styles.py           # poster-inspired theme/CSS
-├── .streamlit/
-│   ├── config.toml         # base theme
-│   └── secrets.toml        # admin password (gitignored)
-└── requirements.txt
+npm install
+npm run dev
 ```
 
-> Referral tracking is intentionally deferred; the schema leaves room to add a
-> `referred_by` column and a referral network graph later.
+Open [http://localhost:3000](http://localhost:3000). Without `POSTGRES_URL`, orders are stored in `data/*.json` on disk.
 
+## Deploy on Vercel (free hobby tier)
+
+1. **Fork or push** this repo to **your** GitHub account (original repo owner does not matter).
+2. [vercel.com/new](https://vercel.com/new) → Import the repo → Framework **Next.js** (auto-detected).
+3. **Storage → Postgres** (Neon): create a database and connect it to the project. Vercel sets `POSTGRES_URL` for you. Orders persist across deploys.
+4. **Environment variables** (Project → Settings → Environment Variables):
+   - `ADMIN_PASSWORD` — same role as the old `admin_password` secret.
+5. Deploy. Every `git push` updates the app; **URLs do not change**.
+
+### Stable URL (no new domain on every fix)
+
+| URL type | Behaviour |
+| -------- | --------- |
+| `your-project.vercel.app` | Fixed per Vercel **project** — never changes when you redeploy |
+| **Your custom domain** | Add **once** under Project → **Settings → Domains** — stays forever |
+
+Deploy previews may get temporary `*.vercel.app` links; **production** always uses the project domain and your custom domain.
+
+### Custom domain with Cloudflare DNS
+
+Keep DNS at Cloudflare; point production to Vercel once:
+
+1. Vercel → Project → **Settings → Domains** → add e.g. `eggs.example.com`.
+2. Vercel shows a CNAME target (often `cname.vercel-dns.com`).
+3. Cloudflare DNS → **CNAME** `eggs` → that target. For fastest setup, set proxy to **DNS only** (grey cloud) unless you follow [Vercel + Cloudflare proxy docs](https://vercel.com/docs/projects/domains/working-with-domains/add-a-domain).
+
+You do **not** need to move the GitHub repo or change DNS on each code fix — only redeploys update the app behind the same hostname.
+
+## Routes
+
+| Path | Purpose |
+| ---- | ------- |
+| `/` | Shop |
+| `/checkout` | Pickup + contact |
+| `/confirmed` | Success |
+| `/orders` | Order history (mobile lookup) |
+| `/orders/[id]` | Order detail / cancel |
+| `/admin` | Password-gated admin |
+
+## Pickup dates
+
+Edit `src/lib/dates.ts` → `PICKUP_DATES` (ISO `YYYY-MM-DD` strings).
+
+## Project layout
+
+```text
+src/
+  app/           # Next.js App Router pages + API routes
+  components/    # UI
+  lib/           # catalog, dates, locations, storage
+public/img/      # product photos
+legacy/streamlit/  # previous Python app
+```
