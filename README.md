@@ -79,3 +79,13 @@ src/
 public/img/      # product photos
 legacy/streamlit/  # previous Python app
 ```
+
+## Legacy Streamlit (optional)
+
+The Streamlit app under `legacy/streamlit/` can store customers/orders in **Google Sheets** or local CSV.
+
+1. Enable **Google Sheets API**, create a service account, and put its JSON key in repo-root `.secrets/` (gitignored).
+2. Create a spreadsheet with `customers` and `orders` tabs; share it with the service account as Editor.
+3. Copy `legacy/streamlit/.streamlit/secrets.toml.example` → `secrets.toml` and set `[google_sheets]`.
+
+If Sheets isn’t configured, it falls back to CSV under `legacy/streamlit/data/`.
