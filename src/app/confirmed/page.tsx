@@ -11,6 +11,7 @@ type LastOrder = {
   pickup_date: string;
   location_name: string;
   location_time: string;
+  phone?: string;
 };
 
 export default function ConfirmedPage() {
@@ -37,8 +38,8 @@ export default function ConfirmedPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <div className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-6 text-center">
+    <div className="flex h-screen flex-col bg-cream font-sans text-ink">
+      <div className="mx-auto flex min-h-0 flex-1 max-w-xl flex-col items-center justify-center overflow-y-auto px-6 text-center">
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-leaf text-3xl text-white">✓</div>
         <h1 className="font-display mt-5 text-[34px] leading-tight">Your eggs are reserved</h1>
         <p className="mt-3 max-w-sm text-lg text-ink-soft">
@@ -46,7 +47,10 @@ export default function ConfirmedPage() {
           <strong>{order.pickup_date}</strong> at <strong>{order.location_time}</strong>,{" "}
           <strong>{order.location_name}</strong>. Pay ${order.total_price} at pickup.
         </p>
-        <p className="mt-4 text-sm text-ink-soft">Order #{order.order_id}</p>
+        {order.phone && (
+          <p className="mt-4 text-sm text-ink-soft">Confirmation sent to {order.phone}</p>
+        )}
+        <p className="mt-2 text-sm text-ink-soft">Order #{order.order_id}</p>
       </div>
       <div className="border-t-2 border-ink bg-shell px-5 py-4">
         <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
