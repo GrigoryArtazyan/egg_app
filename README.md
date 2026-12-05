@@ -9,7 +9,7 @@ name, phone, and quantity; pickup details are confirmed in-app. Pickup is the
 
 | Option | Eggs | Price |
 | ------ | ---- | ----- |
-| Tray   | 30   | $20   |
+| Tray   | 30   | $22   |
 | Dozen  | 12   | $10   |
 
 
