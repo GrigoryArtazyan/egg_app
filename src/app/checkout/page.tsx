@@ -6,6 +6,7 @@ import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { EASE, RadioDot, Ticker, tap, tapTransition } from "@/lib/motion";
+import { LoadingEgg } from "@/components/LoadingEgg";
 import { PickupMap } from "@/components/PickupMap";
 import { StickyBar } from "@/components/StickyBar";
 import { useCart } from "@/context/cart";
@@ -63,7 +64,11 @@ export default function CheckoutPage() {
   }
 
   if (loading) {
-    return <p className="px-5 py-10 text-ink-soft">Loading pickup options…</p>;
+    return (
+      <div className="flex min-h-screen flex-col bg-cream font-sans text-ink">
+        <LoadingEgg message="Loading pickup options" className="flex-1" />
+      </div>
+    );
   }
 
   if (configError) {

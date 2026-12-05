@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight, MapPin } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { EggIcon } from "@/components/EggIcon";
+import { LoadingEgg } from "@/components/LoadingEgg";
 import { useCart } from "@/context/cart";
 import { orderSummary } from "@/lib/catalog";
 import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
@@ -119,11 +120,7 @@ export default function OrdersPage() {
           </Link>
           <h1 className="font-display mt-3 text-[34px] leading-[1.05] sm:text-5xl">Your orders</h1>
 
-          {loading && (
-            <p className="mt-6 text-ink-soft" aria-live="polite">
-              Loading your orders…
-            </p>
-          )}
+          {loading && <LoadingEgg message="Loading your orders" className="mt-4" />}
 
           {showLookupForm && (
             <form onSubmit={onLookup} className="mt-6 grid gap-3">
