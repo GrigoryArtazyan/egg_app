@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
+import { EASE, RadioDot, Ticker, tap, tapTransition } from "@/lib/motion";
 import { PickupMap } from "@/components/PickupMap";
 import { StickyBar } from "@/components/StickyBar";
 import { useCart } from "@/context/cart";
@@ -151,15 +153,18 @@ export default function CheckoutPage() {
   const stickySub = `${totalEggs} eggs${jarsN > 0 ? ` + ${jarsN} ${jarsN === 1 ? "jar" : "jars"}` : ""} · ${selectedDate.shortDate}`;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex h-screen flex-col bg-cream font-sans text-ink">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-xl px-5 pt-5 pb-8 sm:px-8">
-          <Link
-            href="/"
-            className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell"
-          >
-            <ArrowLeft className="h-4 w-4" /> Edit order
-          </Link>
+          <motion.div whileTap={tap} transition={tapTransition} className="-ml-2 inline-flex">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell"
+            >
+              <ArrowLeft className="h-4 w-4" /> Edit order
+            </Link>
+          </motion.div>
 
           <h1 className="font-display mt-3 text-[34px] leading-[1.05] sm:text-5xl">Almost done</h1>
           <p className="mt-2 text-ink-soft">Tell us who&apos;s picking up. You pay when you collect.</p>
@@ -181,14 +186,25 @@ export default function CheckoutPage() {
                   </li>
                 );
               })}
-              {jams.map((j) => (
-                <li key={j.id} className="flex items-baseline justify-between gap-4 py-2">
-                  <span className="font-bold">
-                    {jars[j.id]} × {j.name}
-                  </span>
-                  <span className="font-semibold">${j.price * jars[j.id]}</span>
-                </li>
-              ))}
+              <AnimatePresence initial={false}>
+                {jams.map((j) => (
+                  <motion.li
+                    key={j.id}
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.2, ease: EASE }}
+                    className="overflow-hidden"
+                  >
+                    <span className="flex items-baseline justify-between gap-4 py-2">
+                      <span className="font-bold">
+                        {jars[j.id]} × {j.name}
+                      </span>
+                      <span className="font-semibold">${j.price * jars[j.id]}</span>
+                    </span>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
           </section>
 
@@ -214,34 +230,40 @@ export default function CheckoutPage() {
                       </p>
                       <div className="mt-auto pt-3">
                         {n === 0 ? (
-                          <button
+                          <motion.button
                             type="button"
+                            whileTap={tap}
+                            transition={tapTransition}
                             onClick={() => setJar(j.id, 1)}
                             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-ink py-2 font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell"
                           >
                             <Plus className="h-4 w-4" /> Add jar
-                          </button>
+                          </motion.button>
                         ) : (
                           <div className="flex items-center justify-between rounded-xl bg-ink text-cream">
-                            <button
+                            <motion.button
                               type="button"
+                              whileTap={tap}
+                              transition={tapTransition}
                               aria-label={`Remove one ${j.name}`}
                               onClick={() => setJar(j.id, n - 1)}
                               className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150 ease-out hover:bg-cream/10"
                             >
                               <Minus className="h-4 w-4" />
-                            </button>
-                            <span className="font-bold" aria-live="polite">
-                              {n}
+                            </motion.button>
+                            <span aria-live="polite">
+                              <Ticker value={n} className="font-bold" />
                             </span>
-                            <button
+                            <motion.button
                               type="button"
+                              whileTap={tap}
+                              transition={tapTransition}
                               aria-label={`Add one ${j.name}`}
                               onClick={() => setJar(j.id, n + 1)}
                               className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors duration-150 ease-out hover:bg-cream/10"
                             >
                               <Plus className="h-4 w-4" />
-                            </button>
+                            </motion.button>
                           </div>
                         )}
                       </div>
@@ -263,19 +285,28 @@ export default function CheckoutPage() {
               {dates.slice(0, 4).map((d) => {
                 const on = d.iso === selectedDate.iso;
                 return (
-                  <button
+                  <motion.button
                     key={d.iso}
                     type="button"
+                    whileTap={tap}
+                    transition={tapTransition}
                     onClick={() => setPickupIso(d.iso)}
                     aria-pressed={on}
                     className={`relative rounded-xl border-2 px-3 py-3 text-center transition-colors duration-200 ease-out ${
                       on ? "border-ink text-cream" : "border-line bg-paper hover:border-ink-soft"
                     }`}
                   >
-                    {on && <span className="absolute -inset-0.5 rounded-xl bg-ink" aria-hidden />}
+                    {on && (
+                      <motion.span
+                        layoutId="checkout-date"
+                        transition={{ duration: 0.24, ease: EASE }}
+                        className="absolute -inset-0.5 rounded-xl bg-ink"
+                        aria-hidden
+                      />
+                    )}
                     <span className="relative block text-sm">{d.shortDay}</span>
                     <span className="relative block font-bold">{d.shortDate}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -287,11 +318,13 @@ export default function CheckoutPage() {
               {locationOptions.map((l) => {
                 const on = l.id === loc.id;
                 return (
-                  <button
+                  <motion.button
                     key={l.id}
                     type="button"
                     role="radio"
                     aria-checked={on}
+                    whileTap={{ scale: 0.98 }}
+                    transition={tapTransition}
                     onClick={() => setLocationId(l.id)}
                     className={`flex items-center gap-3 rounded-xl border-2 bg-paper px-4 py-3 text-left transition-colors duration-150 ease-out ${
                       on ? "border-ink" : "border-line hover:border-ink-soft"
@@ -302,14 +335,14 @@ export default function CheckoutPage() {
                         on ? "border-orange" : "border-line"
                       }`}
                     >
-                      {on && <span className="h-2.5 w-2.5 rounded-full bg-orange" />}
+                      <RadioDot on={on} className="h-2.5 w-2.5 rounded-full bg-orange" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold">{l.name}</span>
                       <span className="block truncate text-sm text-ink-soft">{l.area}</span>
                     </span>
                     <span className="text-sm font-semibold whitespace-nowrap">{l.time}</span>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -336,11 +369,21 @@ export default function CheckoutPage() {
               />
               <span className="mt-1.5 block text-sm text-ink-soft">We text you when your eggs are ready</span>
             </label>
-            {error && (
-              <p role="alert" className="rounded-xl bg-yolk-soft px-4 py-3 text-sm font-semibold text-ink">
-                {error}
-              </p>
-            )}
+            <AnimatePresence>
+              {error && (
+                <motion.p
+                  key={error}
+                  role="alert"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: EASE }}
+                  className="rounded-xl bg-yolk-soft px-4 py-3 text-sm font-semibold text-ink"
+                >
+                  {error}
+                </motion.p>
+              )}
+            </AnimatePresence>
           </section>
         </div>
       </div>
@@ -356,5 +399,6 @@ export default function CheckoutPage() {
         onClick={confirm}
       />
     </div>
+    </MotionConfig>
   );
 }

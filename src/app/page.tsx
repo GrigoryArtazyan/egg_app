@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { Header } from "@/components/Header";
 import { PackCard } from "@/components/PackCard";
 import { StickyBar } from "@/components/StickyBar";
@@ -11,6 +12,7 @@ export default function ShopPage() {
   const { totalEggs, totalPrice } = cartTotals(trays, dozens);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex h-screen flex-col bg-cream font-sans text-ink">
       <div className="min-h-0 flex-1 overflow-y-auto pb-8">
         <Header />
@@ -40,5 +42,6 @@ export default function ShopPage() {
         disabled={!totalPrice}
       />
     </div>
+    </MotionConfig>
   );
 }

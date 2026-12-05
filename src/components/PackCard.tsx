@@ -1,7 +1,11 @@
+"use client";
+
 import { Minus, Plus } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import type { Pack } from "@/lib/catalog";
 import { perEggCents } from "@/lib/catalog";
 import { PackPhoto } from "@/components/PackPhoto";
+import { EASE, Ticker, tap, tapTransition } from "@/lib/motion";
 
 type Props = {
   pack: Pack;
@@ -43,38 +47,57 @@ export function PackCard({ pack, qty, onAdd, onBump }: Props) {
       <PackPhoto src={pack.imageSrc} alt={pack.alt} qty={qty} />
 
       <div className="h-[52px]">
-        {qty === 0 ? (
-          <button
-            type="button"
-            onClick={onAdd}
-            className="h-full w-full rounded-xl bg-ink px-5 font-semibold whitespace-nowrap text-cream transition-colors duration-150 ease-out hover:bg-ink/90"
-          >
-            Add {pack.name.toLowerCase()} · ${pack.price}
-          </button>
-        ) : (
-          <div className="flex h-full items-center justify-between gap-4">
-            <span className="font-semibold">In your order</span>
-            <div className="flex items-center gap-1 rounded-xl border-2 border-ink">
-              <button
-                type="button"
-                className="p-3 transition-colors duration-150 hover:bg-cream"
-                onClick={() => onBump(-1)}
-                aria-label="Remove one"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="font-display w-8 text-center text-xl">{qty}</span>
-              <button
-                type="button"
-                className="p-3 transition-colors duration-150 hover:bg-cream"
-                onClick={() => onBump(1)}
-                aria-label="Add one"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          {qty === 0 ? (
+            <motion.button
+              key="add"
+              type="button"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: EASE }}
+              whileTap={tap}
+              onClick={onAdd}
+              className="h-full w-full rounded-xl bg-ink px-5 font-semibold whitespace-nowrap text-cream transition-colors duration-150 ease-out hover:bg-ink/90"
+            >
+              Add {pack.name.toLowerCase()} · ${pack.price}
+            </motion.button>
+          ) : (
+            <motion.div
+              key="stepper"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: EASE }}
+              className="flex h-full items-center justify-between gap-4"
+            >
+              <span className="font-semibold">In your order</span>
+              <div className="flex items-center gap-1 rounded-xl border-2 border-ink">
+                <motion.button
+                  type="button"
+                  whileTap={tap}
+                  transition={tapTransition}
+                  className="p-3 transition-colors duration-150 hover:bg-cream"
+                  onClick={() => onBump(-1)}
+                  aria-label="Remove one"
+                >
+                  <Minus className="h-4 w-4" />
+                </motion.button>
+                <Ticker value={qty} className="w-8 justify-center font-display text-xl" />
+                <motion.button
+                  type="button"
+                  whileTap={tap}
+                  transition={tapTransition}
+                  className="p-3 transition-colors duration-150 hover:bg-cream"
+                  onClick={() => onBump(1)}
+                  aria-label="Add one"
+                >
+                  <Plus className="h-4 w-4" />
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </article>
   );
