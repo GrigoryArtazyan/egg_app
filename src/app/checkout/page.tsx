@@ -395,7 +395,7 @@ export default function CheckoutPage() {
         className="relative z-auto"
         subtitle={stickySub}
         total={grandTotal}
-        label={sending ? "Reserving…" : "Confirm order"}
+        label={sending ? "Reserving" : "Confirm order"}
         disabled={sending}
         showIcon={false}
         innerClassName="max-w-xl"
