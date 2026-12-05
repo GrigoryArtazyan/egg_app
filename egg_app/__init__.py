@@ -1,7 +1,7 @@
 """Farm Fresh Egg App package."""
 
 
-PRICE_TRAY = 20
+PRICE_TRAY = 22
 PRICE_DOZEN = 10
 EGGS_PER_TRAY = 30
 EGGS_PER_DOZEN = 12

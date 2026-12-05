@@ -26,6 +26,7 @@ ORDERS_HEADERS = [
     "total_eggs",
     "total_price",
     "pickup_date",
+    "pickup_location",
     "created_at",
     "status",
 ]
@@ -120,9 +121,10 @@ def add_order(
     total_eggs: int,
     total_price: int,
     pickup_date: str,
+    pickup_location: str = "",
 ) -> str:
     """Append an order row and return its order_id."""
-    order_id = uuid.uuid4().hex[:8]
+    order_id = uuid.uuid4().hex[:8].upper()
     _append_row(
         "orders",
         [
@@ -134,9 +136,35 @@ def add_order(
             total_eggs,
             total_price,
             pickup_date,
+            pickup_location,
             datetime.now().isoformat(timespec="seconds"),
             "pending",
         ],
     )
     _clear_cache()
     return order_id
+
+
+def orders_for_phone(phone: str) -> list[dict]:
+    rows = [r for r in get_records("orders") if str(r.get("phone")) == phone]
+    rows.sort(key=lambda r: str(r.get("created_at", "")), reverse=True)
+    return rows
+
+
+def get_order(order_id: str) -> dict | None:
+    for row in get_records("orders"):
+        if str(row.get("order_id")) == order_id:
+            return row
+    return None
+
+
+def update_order_status(order_id: str, status: str) -> bool:
+    rows = get_records("orders")
+    found = False
+    for row in rows:
+        if str(row.get("order_id")) == order_id:
+            row["status"] = status
+            found = True
+    if found:
+        save_records("orders", rows)
+    return found

@@ -1,8 +1,10 @@
 # 🥚 Farm Fresh Egg App
 
-A simple Streamlit pre-order app for farm-fresh eggs. Customers enter their
-name, phone, and quantity; pickup details are confirmed in-app. Pickup is the
-**last Saturday of each month, 7:00 PM @ Science World**.
+A Streamlit pre-order app for farm-fresh eggs, styled from the
+[Magic Patterns «Compare & Order» prototype](https://www.magicpatterns.com/os/w3omwFo2xSDk7efyGqmpmX?file=dZ1edaagh6ky1VC7NvsLuu).
+Customers pick trays and/or dozens, choose a pickup date and location, and can
+return later via **Your orders** (mobile lookup) to see history or cancel an
+upcoming pickup.
 
 ## Products
 
