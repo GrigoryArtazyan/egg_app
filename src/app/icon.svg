@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Egg">
+  <rect width="32" height="32" rx="6" fill="#efe9dc" />
+  <defs>
+    <radialGradient id="eggShade" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#e0a374" />
+      <stop offset="70%" stop-color="#bf7a4a" />
+      <stop offset="100%" stop-color="#9a5c33" />
+    </radialGradient>
+  </defs>
+  <g transform="translate(6 3.5) scale(0.5)">
+    <path
+      d="M20 2C9 2 2 20 2 31c0 10 8 17 18 17s18-7 18-17C38 20 31 2 20 2z"
+      fill="url(#eggShade)"
+    />
+  </g>
+</svg>
