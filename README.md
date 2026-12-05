@@ -1,89 +1,91 @@
-# 🥚 Farm Fresh Egg App
+# 🥚 Farm Fresh Eggs
 
-A simple Streamlit pre-order app for farm-fresh eggs. Customers enter their
-name, phone, and quantity; pickup details are confirmed in-app. Pickup is the
-**last Saturday of each month, 7:00 PM @ Science World**.
+Next.js pre-order app for Abbotsford farm-fresh eggs ([Magic Patterns design](https://www.magicpatterns.com/os/w3omwFo2xSDk7efyGqmpmX?file=dZ1edaagh6ky1VC7NvsLuu)). Customers pick trays and/or dozens, choose pickup date & location, and can return via **Your orders**. Admin lives at `/admin`.
+
+The old Streamlit app is in `legacy/streamlit/` for reference only.
 
 ## Products
-
 
 | Option | Eggs | Price |
 | ------ | ---- | ----- |
 | Tray   | 30   | $22   |
 | Dozen  | 12   | $10   |
 
+## Local development
 
-## Setup
+```bash
+cp .env.example .env.local
+# Set ADMIN_PASSWORD in .env.local
 
-1. **Install dependencies**
-  ```bash
-   pip install -r requirements.txt
-  ```
-2. **Set the admin password.** Copy the example and edit it:
-  ```bash
-   cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-  ```
-   `secrets.toml` is gitignored — never commit it.
-3. **Run**
-  ```bash
-   streamlit run app.py
-  ```
-
-## Data
-
-### Option A — Google Sheets (recommended for shared customer data)
-
-1. Enable **Google Sheets API** in a Google Cloud project.
-2. Create a **service account**, download its JSON key, and store it under
-   `.secrets/` (gitignored).
-3. Create a spreadsheet with tabs named `customers` and `orders` (headers must
-   match the CSV columns below). Share the sheet with the service account email
-   as **Editor**.
-4. In `.streamlit/secrets.toml`:
-
-```toml
-[google_sheets]
-spreadsheet_id = "YOUR_SPREADSHEET_ID"
-credentials_file = ".secrets/egg-app-google-service-account.json"
+npm install
+npm run dev
 ```
 
-Use the spreadsheet **ID only** (the long string in the Sheet URL), not the full URL.
+Open [http://localhost:3000](http://localhost:3000). Without `POSTGRES_URL`, orders are stored in `data/*.json` on disk.
 
-### Option B — local CSV (default fallback)
+## Deploy on Vercel (free hobby tier)
 
-If `[google_sheets]` is missing or incomplete, orders and customers are stored
-as CSV files in a local `data/` folder (created on first order):
+1. **Fork or push** this repo to **your** GitHub account (original repo owner does not matter).
+2. [vercel.com/new](https://vercel.com/new) → Import the repo → Framework **Next.js** (auto-detected).
+3. **Storage → Postgres** (Neon): create a database and connect it to the project. Vercel sets `POSTGRES_URL` for you. Orders persist across deploys.
+4. **Environment variables** (Project → Settings → Environment Variables):
+   - `ADMIN_PASSWORD` — same role as the old `admin_password` secret.
+5. Deploy. Every `git push` updates the app; **URLs do not change**.
 
-- `data/customers.csv` — `phone, name, first_seen`
-- `data/orders.csv` — `order_id, phone, name, trays, dozens, total_eggs, total_price, pickup_date, created_at, status`
+### Stable URL (no new domain on every fix)
 
-`data/` and `.secrets/` are gitignored so customer info and keys aren't committed.
+| URL type | Behaviour |
+| -------- | --------- |
+| `your-project.vercel.app` | Fixed per Vercel **project** — never changes when you redeploy |
+| **Your custom domain** | Add **once** under Project → **Settings → Domains** — stays forever |
 
-## Admin
+Deploy previews may get temporary `*.vercel.app` links; **production** always uses the project domain and your custom domain.
 
-The admin page is hidden from the customer navigation. Reach it directly by
-adding `/admin` to the app URL (e.g. `http://localhost:8501/admin`), then enter
-your `admin_password`. From there you can view, **edit, and delete** orders in
-a table, filter by pickup date, download CSV, and see per-pickup rollups
-(trays, dozens, total eggs, revenue).
+### Custom domain with Cloudflare DNS
 
-## Project structure
+Keep DNS at Cloudflare; point production to Vercel once:
+
+1. Vercel → Project → **Settings → Domains** → add e.g. `eggs.example.com`.
+2. Vercel shows a CNAME target (often `cname.vercel-dns.com`).
+3. Cloudflare DNS → **CNAME** `eggs` → that target. For fastest setup, set proxy to **DNS only** (grey cloud) unless you follow [Vercel + Cloudflare proxy docs](https://vercel.com/docs/projects/domains/working-with-domains/add-a-domain).
+
+You do **not** need to move the GitHub repo or change DNS on each code fix — only redeploys update the app behind the same hostname.
+
+## Routes
+
+| Path | Purpose |
+| ---- | ------- |
+| `/` | Shop |
+| `/checkout` | Pickup + contact |
+| `/confirmed` | Success |
+| `/orders` | Order history (mobile lookup) |
+| `/orders/[id]` | Order detail / cancel |
+| `/admin` | Sign in (redirects to dates when authed) |
+| `/admin/dates` | Pickup calendar (Magic Patterns Farm Admin) |
+| `/admin/locations` | Pickup spots & hours |
+| `/admin/orders` | Order table & rollups |
+
+## Pickup dates
+
+Edit `src/lib/dates.ts` → `PICKUP_DATES` (ISO `YYYY-MM-DD` strings).
+
+## Project layout
 
 ```text
-egg_app/
-├── app.py                  # customer order flow
-├── pages/admin.py          # password-gated admin view (served at /admin)
-├── egg_app/
-│   ├── __init__.py         # constants + pricing helpers
-│   ├── storage.py          # local CSV data layer
-│   ├── dates.py            # last-Saturday-of-month logic
-│   └── styles.py           # poster-inspired theme/CSS
-├── .streamlit/
-│   ├── config.toml         # base theme
-│   └── secrets.toml        # admin password (gitignored)
-└── requirements.txt
+src/
+  app/           # Next.js App Router pages + API routes
+  components/    # UI
+  lib/           # catalog, dates, locations, storage
+public/img/      # product photos
+legacy/streamlit/  # previous Python app
 ```
 
-> Referral tracking is intentionally deferred; the schema leaves room to add a
-> `referred_by` column and a referral network graph later.
+## Legacy Streamlit (optional)
 
+The Streamlit app under `legacy/streamlit/` can store customers/orders in **Google Sheets** or local CSV.
+
+1. Enable **Google Sheets API**, create a service account, and put its JSON key in repo-root `.secrets/` (gitignored).
+2. Create a spreadsheet with `customers` and `orders` tabs; share it with the service account as Editor.
+3. Copy `legacy/streamlit/.streamlit/secrets.toml.example` → `secrets.toml` and set `[google_sheets]`.
+
+If Sheets isn’t configured, it falls back to CSV under `legacy/streamlit/data/`.

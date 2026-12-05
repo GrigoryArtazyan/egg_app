@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { PickupMap } from "@/components/PickupMap";
+import { useCart } from "@/context/cart";
+import { PACKS } from "@/lib/catalog";
+import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
+import { displayStatus, formatPlaced, isUpcoming } from "@/lib/orders-ui";
+import type { OrderRecord } from "@/lib/storage";
+
+export default function OrderDetailPage() {
+  const { config } = useCheckoutConfig();
+  const params = useParams();
+  const id = String(params.id);
+  const router = useRouter();
+  const { setQty, setCustomer } = useCart();
+  const [order, setOrder] = useState<OrderRecord | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  useEffect(() => {
+    fetch(`/api/orders/${id}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.order) {
+          setOrder(d.order);
+          setCustomer(d.order.name, d.order.phone);
+        }
+      });
+  }, [id, setCustomer]);
+
+  if (!order) {
+    return <p className="px-5 py-10">Loading…</p>;
+  }
+
+  const loc = resolvePickupLocation(order.pickup_location, config);
+  const upcoming = isUpcoming(order) && order.status !== "cancelled";
+  const when = `${order.pickup_date} · ${loc.time}`;
+  const status = displayStatus(order);
+
+  async function cancel() {
+    await fetch(`/api/orders/${order!.order_id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "cancelled" }),
+    });
+    setOrder({ ...order!, status: "cancelled" });
+    setConfirmCancel(false);
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col pb-24">
+      <div className="mx-auto w-full max-w-xl px-5 pt-5 pb-10 sm:px-8">
+        <Link href="/orders" className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 font-semibold hover:bg-shell">
+          ← Your orders
+        </Link>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+              upcoming ? "bg-yolk text-ink" : order.status === "cancelled" ? "bg-line" : "bg-leaf text-white"
+            }`}
+          >
+            {status}
+          </span>
+          <span className="text-sm text-ink-soft">
+            #{order.order_id} · placed {formatPlaced(order.created_at)}
+          </span>
+        </div>
+        <h1 className="font-display mt-2 text-[34px] leading-[1.05] sm:text-5xl">{order.pickup_date}</h1>
+
+        <section className="mt-6 rounded-2xl border-2 border-ink bg-paper p-4">
+          <h2 className="text-sm font-semibold text-ink-soft">Items</h2>
+          <ul className="mt-2 divide-y divide-line">
+            {PACKS.filter((p) => (p.id === "tray" ? order.trays : order.dozens) > 0).map((p) => {
+              const q = p.id === "tray" ? order.trays : order.dozens;
+              return (
+                <li key={p.id} className="flex justify-between py-2">
+                  <span>
+                    <span className="font-bold">
+                      {q} × {p.name}
+                    </span>{" "}
+                    <span className="text-ink-soft">({p.count * q} eggs)</span>
+                  </span>
+                  <span className="font-semibold">${p.price * q}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 border-t border-line pt-3 font-semibold">
+            {order.status === "picked_up"
+              ? "Paid at pickup"
+              : order.status === "cancelled"
+                ? "Not charged"
+                : "Pay at pickup"}{" "}
+            — <span className="font-display text-2xl">${order.total_price}</span>
+          </p>
+          <p className="text-sm text-ink-soft">{order.total_eggs} eggs in total</p>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-bold">Pickup</h2>
+          {upcoming ? (
+            <PickupMap location={loc} when={when} />
+          ) : (
+            <div className="rounded-2xl border-2 border-line bg-paper p-4">
+              <p className="font-bold">📍 {loc.name}</p>
+              <p className="text-sm text-ink-soft">{loc.address}</p>
+              <p className="mt-1 text-sm font-semibold">{when}</p>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 border-t-2 border-ink bg-shell px-5 py-4">
+        <div className="mx-auto max-w-xl">
+          {upcoming && confirmCancel ? (
+            <>
+              <p className="font-semibold">Cancel this order? Your eggs go to the next person on the list.</p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  className="rounded-xl border-2 border-ink py-3 font-bold"
+                  onClick={() => setConfirmCancel(false)}
+                >
+                  Keep it
+                </button>
+                <button type="button" className="rounded-xl bg-ink py-3 font-bold text-cream" onClick={cancel}>
+                  Yes, cancel
+                </button>
+              </div>
+            </>
+          ) : upcoming ? (
+            <button
+              type="button"
+              className="w-full rounded-xl border-2 border-ink py-3 font-bold hover:bg-cream"
+              onClick={() => setConfirmCancel(true)}
+            >
+              Cancel order
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="w-full rounded-xl bg-orange py-3 font-bold text-white hover:bg-orange-dark"
+              onClick={() => {
+                setQty(order.trays, order.dozens);
+                router.push("/");
+              }}
+            >
+              Order again · ${order.total_price}
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

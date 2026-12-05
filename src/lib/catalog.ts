@@ -1,0 +1,48 @@
+export const EGGS_PER_TRAY = 30;
+export const EGGS_PER_DOZEN = 12;
+export const PRICE_TRAY = 22;
+export const PRICE_DOZEN = 10;
+
+export type PackId = "tray" | "dozen";
+
+export type Pack = {
+  id: PackId;
+  name: string;
+  count: number;
+  price: number;
+  note: string;
+};
+
+export const PACKS: Pack[] = [
+  {
+    id: "tray",
+    name: "Tray",
+    count: EGGS_PER_TRAY,
+    price: PRICE_TRAY,
+    note: "Best value for families & bakers",
+  },
+  {
+    id: "dozen",
+    name: "Dozen",
+    count: EGGS_PER_DOZEN,
+    price: PRICE_DOZEN,
+    note: "Classic carton for the week",
+  },
+];
+
+export function perEggCents(pack: Pack): string {
+  return `${Math.round((pack.price / pack.count) * 100)}¢`;
+}
+
+export function cartTotals(trays: number, dozens: number) {
+  const totalEggs = trays * EGGS_PER_TRAY + dozens * EGGS_PER_DOZEN;
+  const totalPrice = trays * PRICE_TRAY + dozens * PRICE_DOZEN;
+  return { totalEggs, totalPrice };
+}
+
+export function orderSummary(trays: number, dozens: number): string {
+  const parts: string[] = [];
+  if (trays) parts.push(`${trays} × tray`);
+  if (dozens) parts.push(`${dozens} × dozen`);
+  return parts.length ? parts.join(" + ") : "—";
+}
