@@ -2,26 +2,47 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PickupMap } from "@/components/PickupMap";
 import { StickyBar } from "@/components/StickyBar";
 import { useCart } from "@/context/cart";
+import { useCheckoutConfig } from "@/hooks/use-checkout-config";
 import { PACKS, cartTotals, orderSummary } from "@/lib/catalog";
-import { formatPickupLong, formatPickupShort, isoDate, upcomingPickupDates } from "@/lib/dates";
-import { LOCATION_BY_ID, PICKUP_LOCATIONS, defaultLocationId } from "@/lib/locations";
 import { normalizePhone } from "@/lib/phone";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { trays, dozens, customerName, customerPhone, setCustomer, clear } = useCart();
   const { totalEggs, totalPrice } = cartTotals(trays, dozens);
-  const dates = useMemo(() => upcomingPickupDates(), []);
-  const [pickupIso, setPickupIso] = useState(() => (dates[0] ? isoDate(dates[0]) : ""));
-  const [locationId, setLocationId] = useState(defaultLocationId());
+  const { config, loading, error: configError } = useCheckoutConfig();
+  const dates = useMemo(() => config?.dates ?? [], [config]);
+  const [pickupIso, setPickupIso] = useState("");
+  const [locationId, setLocationId] = useState("");
   const [name, setName] = useState(customerName);
   const [phone, setPhone] = useState(customerPhone);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+
+  const selectedDate = dates.find((d) => d.iso === pickupIso) ?? dates[0];
+  const locationOptions = useMemo(() => {
+    if (!config || !selectedDate) return [];
+    const ids = new Set(selectedDate.locationIds);
+    return config.locations.filter((l) => ids.has(l.id));
+  }, [config, selectedDate]);
+
+  useEffect(() => {
+    if (!dates.length) return;
+    if (!pickupIso || !dates.some((d) => d.iso === pickupIso)) {
+      setPickupIso(dates[0].iso);
+    }
+  }, [dates, pickupIso]);
+
+  useEffect(() => {
+    if (!locationOptions.length) return;
+    if (!locationId || !locationOptions.some((l) => l.id === locationId)) {
+      setLocationId(locationOptions[0].id);
+    }
+  }, [locationOptions, locationId]);
 
   if (totalPrice === 0) {
     return (
@@ -30,6 +51,19 @@ export default function CheckoutPage() {
         <Link href="/" className="underline">
           Back to shop
         </Link>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return <p className="px-5 py-10 text-ink-soft">Loading pickup options…</p>;
+  }
+
+  if (configError) {
+    return (
+      <div className="mx-auto max-w-xl px-5 py-10">
+        <p>{configError}</p>
+        <Link href="/">← Back to shop</Link>
       </div>
     );
   }
@@ -43,10 +77,19 @@ export default function CheckoutPage() {
     );
   }
 
-  const pickupDate = dates.find((d) => isoDate(d) === pickupIso) ?? dates[0];
-  const loc = LOCATION_BY_ID[locationId] ?? PICKUP_LOCATIONS[0];
-  const pickupLong = formatPickupLong(pickupDate);
-  const short = formatPickupShort(pickupDate);
+  const loc = locationOptions.find((l) => l.id === locationId) ?? locationOptions[0];
+  const mapLoc = {
+    id: loc.id,
+    name: loc.name,
+    area: loc.area,
+    address: loc.address,
+    time: loc.time,
+    spot: loc.spot,
+    lat: loc.lat,
+    lng: loc.lng,
+  };
+  const pickupLong = selectedDate.long;
+  const short = { day: selectedDate.shortDay, date: selectedDate.shortDate };
 
   async function confirm() {
     setError("");
@@ -135,20 +178,18 @@ export default function CheckoutPage() {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {dates.slice(0, 4).map((d) => {
-              const id = isoDate(d);
-              const { day, date: label } = formatPickupShort(d);
-              const on = id === isoDate(pickupDate);
+              const on = d.iso === selectedDate.iso;
               return (
                 <button
-                  key={id}
+                  key={d.iso}
                   type="button"
-                  onClick={() => setPickupIso(id)}
+                  onClick={() => setPickupIso(d.iso)}
                   className={`rounded-xl border-2 px-3 py-3 text-center transition-colors ${
                     on ? "border-ink bg-ink text-cream" : "border-line bg-paper hover:border-ink-soft"
                   }`}
                 >
-                  <span className="block text-sm">{day}</span>
-                  <span className="block font-bold">{label}</span>
+                  <span className="block text-sm">{d.shortDay}</span>
+                  <span className="block font-bold">{d.shortDate}</span>
                 </button>
               );
             })}
@@ -158,7 +199,7 @@ export default function CheckoutPage() {
         <section className="mt-8">
           <h2 className="mb-3 text-lg font-bold">Pickup location</h2>
           <div className="mb-4 grid gap-2">
-            {PICKUP_LOCATIONS.map((l) => {
+            {locationOptions.map((l) => {
               const on = l.id === loc.id;
               return (
                 <button
@@ -185,7 +226,7 @@ export default function CheckoutPage() {
               );
             })}
           </div>
-          <PickupMap location={loc} when={`${pickupLong} · ${loc.time}`} />
+          <PickupMap location={mapLoc} when={`${pickupLong} · ${loc.time}`} />
         </section>
 
         <section className="mt-8 grid gap-4">
