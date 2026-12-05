@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { Header } from "@/components/Header";
 import { PackCard } from "@/components/PackCard";
 import { StickyBar } from "@/components/StickyBar";
@@ -11,30 +12,36 @@ export default function ShopPage() {
   const { totalEggs, totalPrice } = cartTotals(trays, dozens);
 
   return (
-    <div className="flex min-h-screen flex-col pb-28">
-      <Header />
-      <main className="mx-auto w-full max-w-5xl px-5 sm:px-8">
-        <h1 className="font-display pt-2 text-[34px] leading-[1.05] sm:pt-6 sm:text-6xl">Pre-order fresh eggs</h1>
-        <section className="mt-6 grid gap-4 md:grid-cols-2 md:gap-5">
-          {PACKS.map((pack) => (
-            <PackCard
-              key={pack.id}
-              pack={pack}
-              qty={pack.id === "tray" ? trays : dozens}
-              imageSrc={pack.imageSrc}
-              onAdd={() => bump(pack.id, 1)}
-              onBump={(d) => bump(pack.id, d)}
-            />
-          ))}
-        </section>
-      </main>
-      <StickyBar
-        subtitle={totalPrice ? `${totalEggs} eggs · choose pickup next` : "Nothing added yet"}
-        total={totalPrice}
-        label="🧺 Pre-order"
-        href={totalPrice ? "/checkout" : undefined}
-        disabled={!totalPrice}
-      />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="flex h-screen flex-col bg-cream font-sans text-ink">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-8">
+          <Header />
+          <main className="mx-auto max-w-5xl px-5 sm:px-8">
+            <section className="pt-6 pb-6 sm:pt-14 sm:pb-8">
+              <h1 className="font-display text-[34px] leading-[1.05] text-ink sm:text-6xl">Pre-order fresh eggs</h1>
+            </section>
+            <section className="grid gap-4 md:grid-cols-2 md:gap-5">
+              {PACKS.map((pack) => (
+                <PackCard
+                  key={pack.id}
+                  pack={pack}
+                  qty={pack.id === "tray" ? trays : dozens}
+                  onAdd={() => bump(pack.id, 1)}
+                  onBump={(d) => bump(pack.id, d)}
+                />
+              ))}
+            </section>
+          </main>
+        </div>
+        <StickyBar
+          className="relative z-auto"
+          subtitle={totalPrice ? `${totalEggs} eggs · choose pickup next` : "Nothing added yet"}
+          total={totalPrice}
+          label="Pre-order"
+          href={totalPrice ? "/checkout" : undefined}
+          disabled={!totalPrice}
+        />
+      </div>
+    </MotionConfig>
   );
 }

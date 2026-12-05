@@ -13,6 +13,7 @@ export type Pack = {
   note: string;
   /** Product hero image on the shop screen */
   imageSrc: string;
+  alt: string;
 };
 
 export const PACKS: Pack[] = [
@@ -23,6 +24,7 @@ export const PACKS: Pack[] = [
     price: PRICE_TRAY,
     note: "Best value for families & bakers",
     imageSrc: "/img/tray.jpg",
+    alt: "A pulp tray of brown free-range eggs",
   },
   {
     id: "dozen",
@@ -31,6 +33,7 @@ export const PACKS: Pack[] = [
     price: PRICE_DOZEN,
     note: "Classic carton for the week",
     imageSrc: "/img/dozen.jpg",
+    alt: "An open carton of a dozen brown free-range eggs",
   },
 ];
 

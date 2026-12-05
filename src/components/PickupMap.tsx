@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import type { PickupLocation } from "@/lib/locations";
 import { directionsUrl, mapEmbedUrl } from "@/lib/locations";
 
@@ -11,7 +12,7 @@ export function PickupMap({ location, when }: { location: PickupLocation; when: 
         loading="lazy"
       />
       <div className="flex items-start gap-3 border-t-2 border-ink p-4">
-        <span className="text-orange text-lg">📍</span>
+        <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-orange" />
         <div className="min-w-0 flex-1">
           <p className="font-bold">{location.name}</p>
           <p className="text-sm text-ink-soft">{location.address}</p>
