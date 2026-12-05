@@ -3,14 +3,27 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight, MapPin } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { EggIcon } from "@/components/EggIcon";
 import { useCart } from "@/context/cart";
 import { orderSummary } from "@/lib/catalog";
 import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
 import { displayStatus, isUpcoming } from "@/lib/orders-ui";
-import { normalizePhone } from "@/lib/phone";
+import { normalizePhone, phonesMatch } from "@/lib/phone";
 import type { OrderRecord } from "@/lib/storage";
+
+const LAST_ORDER_KEY = "egg-last-order";
+
+function phoneFromSession(): string {
+  try {
+    const raw = sessionStorage.getItem(LAST_ORDER_KEY);
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { phone?: string };
+    return parsed.phone?.trim() ?? "";
+  } catch {
+    return "";
+  }
+}
 
 export default function OrdersPage() {
   const router = useRouter();
@@ -18,31 +31,66 @@ export default function OrdersPage() {
   const { customerName, customerPhone, setCustomer } = useCart();
   const [phone, setPhone] = useState(customerPhone);
   const [orders, setOrders] = useState<OrderRecord[] | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [lookupNorm, setLookupNorm] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (customerPhone) load(customerPhone);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function load(raw: string) {
+  const load = useCallback(async (raw: string) => {
     setError("");
     const norm = normalizePhone(raw);
     if (!norm) {
       setError("Please enter a valid mobile number.");
       setOrders(null);
+      setLookupNorm(null);
       return;
     }
-    const res = await fetch(`/api/orders?phone=${encodeURIComponent(norm)}`);
-    const data = await res.json();
-    if (!res.ok) {
-      const hint = typeof data.hint === "string" ? ` ${data.hint}` : "";
-      setError(`${data.error ?? "Could not load orders"}${hint}`);
-      setOrders(null);
-      return;
+    setLoading(true);
+    setLookupNorm(norm);
+    try {
+      const res = await fetch(`/api/orders?phone=${encodeURIComponent(norm)}`);
+      const data = await res.json();
+      if (!res.ok) {
+        const hint = typeof data.hint === "string" ? ` ${data.hint}` : "";
+        setError(`${data.error ?? "Could not load orders"}${hint}`);
+        setOrders(null);
+        return;
+      }
+      let list = data.orders as OrderRecord[];
+
+      if (list.length === 0) {
+        try {
+          const lastRaw = sessionStorage.getItem(LAST_ORDER_KEY);
+          if (lastRaw) {
+            const last = JSON.parse(lastRaw) as { order_id?: string; phone?: string };
+            if (last.order_id && phonesMatch(last.phone ?? "", norm)) {
+              const detail = await fetch(`/api/orders/${last.order_id}`);
+              const detailData = await detail.json();
+              if (detail.ok && detailData.order) {
+                list = [detailData.order as OrderRecord];
+              }
+            }
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+
+      setOrders(list);
+    } finally {
+      setLoading(false);
     }
-    setOrders(data.orders as OrderRecord[]);
-  }
+  }, []);
+
+  useEffect(() => {
+    setPhone((prev) => (customerPhone ? customerPhone : prev));
+  }, [customerPhone]);
+
+  useEffect(() => {
+    const candidate = customerPhone || phoneFromSession();
+    if (!candidate) return;
+    setPhone(candidate);
+    void load(candidate);
+  }, [customerPhone, load]);
 
   async function onLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -55,6 +103,7 @@ export default function OrdersPage() {
     await load(norm);
   }
 
+  const showLookupForm = orders === null && !loading && !lookupNorm;
   const upcoming = orders?.filter((o) => isUpcoming(o)) ?? [];
   const past = orders?.filter((o) => !isUpcoming(o)) ?? [];
 
@@ -70,7 +119,13 @@ export default function OrdersPage() {
           </Link>
           <h1 className="font-display mt-3 text-[34px] leading-[1.05] sm:text-5xl">Your orders</h1>
 
-          {orders === null && (
+          {loading && (
+            <p className="mt-6 text-ink-soft" aria-live="polite">
+              Loading your orders…
+            </p>
+          )}
+
+          {showLookupForm && (
             <form onSubmit={onLookup} className="mt-6 grid gap-3">
               <p className="text-ink-soft">Enter the mobile number you used before to see your pickups.</p>
               <input
@@ -86,7 +141,11 @@ export default function OrdersPage() {
             </form>
           )}
 
-          {orders && orders.length === 0 && (
+          {error && lookupNorm && !loading && orders === null && (
+            <p className="mt-6 text-sm font-semibold text-clay">{error}</p>
+          )}
+
+          {!loading && orders && orders.length === 0 && (
             <div className="mt-16 flex flex-col items-center text-center">
               <EggIcon className="h-14 w-auto" />
               <p className="mt-4 text-lg font-bold">No orders yet</p>

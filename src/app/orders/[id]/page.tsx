@@ -9,6 +9,7 @@ import { useCart } from "@/context/cart";
 import { PACKS } from "@/lib/catalog";
 import { resolvePickupLocation, useCheckoutConfig } from "@/hooks/use-checkout-config";
 import { displayStatus, formatPlaced, isUpcoming } from "@/lib/orders-ui";
+import { normalizePhone } from "@/lib/phone";
 import type { OrderRecord } from "@/lib/storage";
 
 export default function OrderDetailPage() {

@@ -10,6 +10,7 @@ import {
   usingSheets,
   wrapStorageError,
 } from "@/lib/storage-backend";
+import { phonesMatch } from "@/lib/phone";
 import * as sheetStore from "@/lib/storage-sheets";
 
 export type OrderRecord = {
@@ -180,13 +181,15 @@ export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
     return withSheets(() => sheetStore.sheetsOrdersForPhone(phone));
   }
   if (hasPostgres()) {
-    const { rows } = await withDb(
-      () => sql`SELECT * FROM orders WHERE phone = ${phone} ORDER BY created_at DESC`,
-    );
-    return rows.map((r) => rowToOrder(r as Record<string, unknown>));
+    const { rows } = await withDb(() => sql`SELECT * FROM orders ORDER BY created_at DESC`);
+    return rows
+      .map((r) => rowToOrder(r as Record<string, unknown>))
+      .filter((o) => phonesMatch(o.phone, phone));
   }
   const orders = await readJsonFile<OrderRecord[]>("orders.json", []);
-  return orders.filter((o) => o.phone === phone).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return orders
+    .filter((o) => phonesMatch(o.phone, phone))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
 export async function getOrder(orderId: string): Promise<OrderRecord | null> {
