@@ -1,0 +1,29 @@
+@import url("https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Source+Sans+3:wght@400;500;600;700&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Luckiest Guy", system-ui, sans-serif;
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+  --color-cream: #efe9dc;
+  --color-shell: #f7f3ea;
+  --color-paper: #fcfaf5;
+  --color-ink: #2f2a22;
+  --color-ink-soft: #6b6355;
+  --color-line: #d9d0bd;
+  --color-yolk: #d8b56f;
+  --color-yolk-soft: #e8dcc0;
+  --color-orange: #56703f;
+  --color-orange-dark: #43582f;
+  --color-leaf: #56703f;
+  --color-clay: #a65d3c;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-cream);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}

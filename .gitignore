@@ -1,26 +1,28 @@
-# Python bytecode
+# Dependencies
+node_modules/
+.pnp.*
+
+# Next.js
+.next/
+out/
+
+# Env (never commit secrets)
+.env
+.env*.local
+
+# Local JSON fallback (orders, customers)
+data/
+
+# Python legacy
 __pycache__/
 *.py[cod]
-*$py.class
-
-# Virtual environments
-.env
-.venv
+.venv/
 venv/
-env/
 
-# Tooling caches
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# OS / editor junk
+# Tooling
 .DS_Store
-.vscode/
 .idea/
+.vscode/
 
-# Streamlit secrets (never commit — contains admin password)
-.streamlit/secrets.toml
-
-# Local app data (orders, customers, phone numbers)
-data/
+# Legacy Streamlit secrets
+legacy/streamlit/.streamlit/secrets.toml
