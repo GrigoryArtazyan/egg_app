@@ -238,12 +238,12 @@ export default function Locations(props: Props) {
 }
 
 export const args = {
-  selected: 'valley-drive',
+  selected: 'metrotown',
   state: 'default',
 }
 
 export const argTypes = {
-  selected: { control: 'select', options: ['valley-drive', 'dude-chilling', 'metrotown'] },
+  selected: { control: 'select', options: ['metrotown', 'dude-chilling', 'valley-drive'] },
   state: { control: 'radio', options: ['default', 'saved'] },
 }
 

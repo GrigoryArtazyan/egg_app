@@ -24,5 +24,5 @@ export const ADMIN_LOCATIONS: AdminLocation[] = PICKUP_LOCATIONS.map((l) => ({
 }))
 
 export const OPEN_DATES: OpenDate[] = [
-  { date: '2026-12-23', locations: ['valley-drive', 'dude-chilling', 'metrotown'] },
+  { date: '2026-12-23', locations: ['metrotown', 'dude-chilling', 'valley-drive'] },
 ]

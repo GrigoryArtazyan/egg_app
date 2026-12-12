@@ -13,10 +13,10 @@ export type PastOrder = {
 
 /** Priya's orders, newest first. */
 export const ORDERS: PastOrder[] = [
-  { id: 'A-1042', placed: 'Dec 2', trays: 1, dozens: 1, pickupDay: 'Wednesday', pickupDate: 'Dec 23', locationId: 'valley-drive', status: 'upcoming' },
+  { id: 'A-1042', placed: 'Dec 2', trays: 1, dozens: 1, pickupDay: 'Wednesday', pickupDate: 'Dec 23', locationId: 'metrotown', status: 'upcoming' },
   { id: 'A-0987', placed: 'May 12', trays: 1, dozens: 0, pickupDay: 'Saturday', pickupDate: 'May 30', locationId: 'dude-chilling', status: 'picked-up' },
-  { id: 'A-0931', placed: 'Apr 14', trays: 0, dozens: 2, pickupDay: 'Saturday', pickupDate: 'Apr 25', locationId: 'metrotown', status: 'cancelled' },
-  { id: 'A-0874', placed: 'Mar 10', trays: 2, dozens: 0, pickupDay: 'Saturday', pickupDate: 'Mar 28', locationId: 'valley-drive', status: 'picked-up' },
+  { id: 'A-0931', placed: 'Apr 14', trays: 0, dozens: 2, pickupDay: 'Saturday', pickupDate: 'Apr 25', locationId: 'valley-drive', status: 'cancelled' },
+  { id: 'A-0874', placed: 'Mar 10', trays: 2, dozens: 0, pickupDay: 'Saturday', pickupDate: 'Mar 28', locationId: 'metrotown', status: 'picked-up' },
 ]
 
 export const orderTotal = (o: PastOrder) => (o.trays >= 2 ? 20 : 22) * o.trays + o.dozens * 10
