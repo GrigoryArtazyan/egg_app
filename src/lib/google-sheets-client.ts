@@ -72,6 +72,37 @@ async function getSheets() {
   return sheetsApi;
 }
 
+const ensuredTabs = new Set<string>();
+
+/** Create a missing worksheet and write its header row. */
+async function ensureSheetTab(tab: string, headers: readonly string[]) {
+  if (ensuredTabs.has(tab)) return;
+  const sid = spreadsheetId();
+  if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
+
+  const sheets = await getSheets();
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: sid,
+    fields: "sheets.properties.title",
+  });
+  const titles = new Set((meta.data.sheets ?? []).map((s) => s.properties?.title).filter(Boolean));
+  if (!titles.has(tab)) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: sid,
+      requestBody: {
+        requests: [{ addSheet: { properties: { title: tab } } }],
+      },
+    });
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: sid,
+      range: `${tab}!A1`,
+      valueInputOption: "USER_ENTERED",
+      requestBody: { values: [[...headers]] },
+    });
+  }
+  ensuredTabs.add(tab);
+}
+
 function rowToRecord(headers: readonly string[], row: string[]): Record<string, string> {
   const out: Record<string, string> = {};
   headers.forEach((h, i) => {
@@ -88,6 +119,7 @@ export async function sheetsGetRecords(
   const sid = spreadsheetId();
   if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
 
+  await ensureSheetTab(tab, headers);
   const sheets = await getSheets();
   const result = await sheets.spreadsheets.values.get({
     spreadsheetId: sid,
@@ -112,6 +144,7 @@ export async function sheetsAppendRow(tab: string, headers: readonly string[], r
   const sid = spreadsheetId();
   if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
 
+  await ensureSheetTab(tab, headers);
   const sheets = await getSheets();
   await sheets.spreadsheets.values.append({
     spreadsheetId: sid,
@@ -131,6 +164,7 @@ export async function sheetsSaveRecords(
   const sid = spreadsheetId();
   if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
 
+  await ensureSheetTab(tab, headers);
   const values = [
     [...headers],
     ...records.map((r) => headers.map((h) => r[h] ?? "")),
