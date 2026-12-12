@@ -53,8 +53,8 @@ export default function CheckoutRoute() {
       dozens={dozens}
       dates={dates}
       locations={locations}
-      initialName={recalledName() || 'Priya Sandhu'}
-      initialPhone={recalledPhone() || '(604) 555-0142'}
+      initialName={recalledName()}
+      initialPhone={recalledPhone()}
       onBack={() => router.push(`/?trays=${trays}&dozens=${dozens}`)}
       onConfirm={async (payload) => {
         setState('sending')

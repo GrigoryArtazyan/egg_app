@@ -89,6 +89,8 @@ export default function Checkout(props: Props) {
   const eggs = lines.reduce((s, p) => s + p.count * qty[p.id], 0)
   const salmonTotal = salmon * SALMON_PRICE
   const grandTotal = total + salmonTotal
+  const phoneDigits = phone.replace(/\D/g, '')
+  const ready = name.trim().length > 1 && phoneDigits.length >= 10
   const summary = [
     ...lines.map((p) => `${qty[p.id]} × ${p.name.toLowerCase()}`),
     ...(salmon > 0 ? [`${salmon} lb wild sockeye salmon`] : []),
@@ -262,11 +264,24 @@ export default function Checkout(props: Props) {
               <h2 className="text-lg font-bold">Your details</h2>
               <label className="block">
                 <span className="mb-1.5 block font-semibold">Name</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border-2 border-line bg-paper px-4 py-3 text-ink outline-none focus:border-ink" />
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  autoComplete="name"
+                  className="w-full rounded-xl border-2 border-line bg-paper px-4 py-3 text-ink outline-none placeholder:text-ink-soft/50 focus:border-ink"
+                />
               </label>
               <label className="block">
                 <span className="mb-1.5 block font-semibold">Mobile</span>
-                <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border-2 border-line bg-paper px-4 py-3 text-ink outline-none focus:border-ink" />
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="(604) 555-0000"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  className="w-full rounded-xl border-2 border-line bg-paper px-4 py-3 text-ink outline-none placeholder:text-ink-soft/50 focus:border-ink"
+                />
                 <span className="mt-1.5 block text-sm text-ink-soft">We text you when your eggs are ready</span>
               </label>
             </section>
@@ -288,9 +303,9 @@ export default function Checkout(props: Props) {
               <p className="font-display text-2xl leading-tight">${grandTotal}</p>
             </div>
             <motion.button
-              whileTap={tap}
+              whileTap={ready && state !== 'sending' ? tap : undefined}
               transition={tapTransition}
-              disabled={state === 'sending'}
+              disabled={!ready || state === 'sending'}
               onClick={() =>
                 onConfirm?.({
                   name: name.trim(),
@@ -302,9 +317,11 @@ export default function Checkout(props: Props) {
                   pickup_location: locationId,
                 })
               }
-              className="rounded-xl bg-orange px-6 py-3 font-bold whitespace-nowrap text-white transition-colors duration-150 ease-out hover:bg-orange-dark disabled:opacity-70"
+              className={`rounded-xl px-6 py-3 font-bold whitespace-nowrap text-white transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-soft disabled:opacity-100 ${
+                ready ? 'bg-leaf hover:bg-moss-dark' : 'bg-line text-ink-soft'
+              }`}
             >
-              {state === 'sending' ? 'Reserving…' : 'Confirm order'}
+              {state === 'sending' ? 'Reserving…' : ready ? 'Complete order' : 'Confirm order'}
             </motion.button>
           </div>
         </div>
