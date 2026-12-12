@@ -27,8 +27,17 @@ export const DEFAULT_CONFIG: AppConfig = {
   openDates: OPEN_DATES,
 }
 
+/** Old demo spots that should never appear once the Dec 23 pickup set is live. */
+const OBSOLETE_LOCATION_IDS = new Set(['farm-gate', 'science-world'])
+
+function hasObsoleteLocations(locations: { id: string }[]) {
+  return locations.some((l) => OBSOLETE_LOCATION_IDS.has(l.id))
+}
+
 function normalizeConfig(raw: Partial<AppConfig> | null): AppConfig {
-  if (!raw?.locations?.length) return structuredClone(DEFAULT_CONFIG)
+  if (!raw?.locations?.length || hasObsoleteLocations(raw.locations)) {
+    return structuredClone(DEFAULT_CONFIG)
+  }
   const locations = raw.locations.map((l) => {
     const fallback = locMeta.get(l.id)
     return {
@@ -62,13 +71,6 @@ function parseStored(value: unknown): Partial<AppConfig> | null {
   return null
 }
 
-async function readSheets(): Promise<AppConfig | null> {
-  const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS)
-  const row = rows.find((r) => r.key === CONFIG_KEY)
-  if (!row?.value) return null
-  return normalizeConfig(parseStored(row.value))
-}
-
 async function saveSheets(config: AppConfig) {
   const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS)
   const others = rows.filter((r) => r.key !== CONFIG_KEY)
@@ -82,10 +84,15 @@ export async function getAppConfig(): Promise<AppConfig> {
   const fallback = normalizeConfig(null)
   if (googleSheetsConfigured()) {
     try {
-      const existing = await readSheets()
-      if (existing) return existing
-      await saveSheets(fallback)
-      return fallback
+      const rows = await sheetsGetRecords(CONFIG_SHEET_TAB, APP_CONFIG_HEADERS)
+      const row = rows.find((r) => r.key === CONFIG_KEY)
+      const parsed = row?.value ? parseStored(row.value) : null
+      const existing = normalizeConfig(parsed)
+      // Persist when missing or when migrating off Farm gate / Science World.
+      if (!parsed?.locations?.length || hasObsoleteLocations(parsed.locations)) {
+        await saveSheets(existing)
+      }
+      return existing
     } catch (err) {
       console.error('[config] Sheets read failed, using defaults:', err)
       return fallback
@@ -94,7 +101,12 @@ export async function getAppConfig(): Promise<AppConfig> {
   try {
     await mkdir(path.dirname(DATA_PATH), { recursive: true })
     const raw = await readFile(DATA_PATH, 'utf8')
-    return normalizeConfig(JSON.parse(raw) as AppConfig)
+    const parsed = JSON.parse(raw) as AppConfig
+    const normalized = normalizeConfig(parsed)
+    if (hasObsoleteLocations(parsed.locations ?? [])) {
+      await writeFile(DATA_PATH, JSON.stringify(normalized, null, 2), 'utf8')
+    }
+    return normalized
   } catch {
     try {
       await mkdir(path.dirname(DATA_PATH), { recursive: true })
