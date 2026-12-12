@@ -4,19 +4,21 @@ import React, { useState } from 'react'
 import { ArrowLeft, MapPin } from 'lucide-react'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 
-import { ORDERS, STATUS_LABEL, orderEggs, orderTotal } from '@/lib/orders'
+import { ORDERS, STATUS_LABEL, orderEggs, orderTotal, type PastOrder } from '@/lib/orders'
 import { PickupMap, PICKUP_LOCATIONS } from '@/lib/components/PickupMap'
 import { PACKS, lineTotal } from '@/lib/eggs'
 import { EASE, tap, tapTransition } from '@/lib/motion'
 
 type Props = Partial<typeof args> & {
+  order?: PastOrder
   onBack?: () => void
   onReorder?: (order: { trays: number; dozens: number }) => void
+  onCancel?: () => void | Promise<void>
 }
 
 export default function OrderDetail(props: Props) {
-  const { orderId, onBack, onReorder } = { ...args, ...props }
-  const order = ORDERS.find((o) => o.id === orderId) ?? ORDERS[0]
+  const { orderId, onBack, onReorder, onCancel } = { ...args, ...props }
+  const order = props.order ?? ORDERS.find((o) => o.id === orderId) ?? ORDERS[0]
   const [cancelled, setCancelled] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const status = cancelled ? 'cancelled' : order.status
@@ -119,7 +121,8 @@ export default function OrderDetail(props: Props) {
                     <motion.button
                       whileTap={tap}
                       transition={tapTransition}
-                      onClick={() => {
+                      onClick={async () => {
+                        await onCancel?.()
                         setCancelled(true)
                         setConfirming(false)
                       }}

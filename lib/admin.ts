@@ -1,4 +1,4 @@
-import { PICKUP_LOCATIONS } from './components/PickupMap'
+import { PICKUP_LOCATIONS } from './locations-data'
 
 export type AdminLocation = {
   id: string

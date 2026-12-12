@@ -1,25 +1,29 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { ArrowLeft, ChevronRight, MapPin } from 'lucide-react'
 import { MotionConfig, motion } from 'framer-motion'
 
-import { ORDERS, STATUS_LABEL, orderEggs, orderSummary, orderTotal } from '@/lib/orders'
+import { ORDERS, STATUS_LABEL, orderEggs, orderSummary, orderTotal, type PastOrder } from '@/lib/orders'
 import { PICKUP_LOCATIONS } from '@/lib/components/PickupMap'
 import { Egg } from '@/lib/eggs'
 import { tap, tapTransition } from '@/lib/motion'
 
 type Props = Partial<typeof args> & {
+  orders?: PastOrder[]
+  lookupPhone?: string
+  onLookup?: (phone: string) => void | Promise<void>
   onBack?: () => void
   onOpen?: (orderId: string) => void
   onShop?: () => void
 }
 
 export default function OrderHistory(props: Props) {
-  const { state, onBack, onOpen, onShop } = { ...args, ...props }
-  const orders = state === 'empty' ? [] : ORDERS
+  const { state, onBack, onOpen, onShop, onLookup, lookupPhone = '' } = { ...args, ...props }
+  const orders = props.orders ?? (state === 'empty' ? [] : ORDERS)
   const upcoming = orders.filter((o) => o.status === 'upcoming')
   const past = orders.filter((o) => o.status !== 'upcoming')
+  const [phone, setPhone] = useState(lookupPhone)
 
   return (
     <MotionConfig reducedMotion="user">
@@ -36,6 +40,24 @@ export default function OrderHistory(props: Props) {
             </motion.button>
 
             <h1 className="mt-3 font-display text-[34px] leading-[1.05] sm:text-5xl">Your orders</h1>
+
+            <form
+              className="mt-4 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                onLookup?.(phone)
+              }}
+            >
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Mobile number"
+                className="min-w-0 flex-1 rounded-xl border-2 border-line bg-paper px-4 py-3 outline-none focus:border-ink"
+              />
+              <button type="submit" className="rounded-xl bg-ink px-4 py-3 font-bold text-cream">
+                Find
+              </button>
+            </form>
 
             {orders.length === 0 ? (
               <div className="mt-16 flex flex-col items-center text-center">

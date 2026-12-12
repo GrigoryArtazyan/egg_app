@@ -1,10 +1,14 @@
 # Abbotsford Farm Fresh Eggs
 
-Pre-order fresh eggs (and optional wild sockeye salmon). This is the **Magic Patterns** customer + farm admin UI.
+Pre-order trays/dozens, optional wild sockeye salmon, pickup date & location. Same Magic Patterns design.
 
 ## Local
 
 ```bash
+cp .env.example .env.local
+# Set ADMIN_PASSWORD
+# Optional Sheets: GOOGLE_SHEETS_SPREADSHEET_ID + GOOGLE_SERVICE_ACCOUNT_FILE
+
 npm install
 npm run dev
 ```
@@ -12,20 +16,21 @@ npm run dev
 - Shop: http://localhost:3000  
 - Admin: http://localhost:3000/admin  
 
-Product photos live in `public/images/` (downloaded by `npm run fetch-images` if missing).
+Without Sheets, orders save under `data/` locally. On Vercel, set Sheets env vars.
 
-## Deploy on Vercel (same GitHub repo)
+## Vercel
 
-1. Open [vercel.com](https://vercel.com) → your **egg_app** project.
-2. **Settings → General → Root Directory**
-3. Clear it / set to **`.`** (repo root). Do **not** leave it as `web` — `web/` was promoted to the root.
-4. **Settings → Git** → Production Branch = **`main`**
-5. **Deployments → Redeploy** the latest `main` commit (or push any commit).
+1. Project → **Settings → General → Root Directory** = empty / `.` (not `web`)
+2. **Settings → Environment Variables** (Production):
+   - `ADMIN_PASSWORD`
+   - `GOOGLE_SHEETS_SPREADSHEET_ID`
+   - `GOOGLE_SERVICE_ACCOUNT_JSON` (full JSON, one line)
+3. Share the spreadsheet with the service-account email as **Editor**
+4. Deploy from **`main`**
 
-After deploy you should see trays/dozens, then salmon on checkout, and your handoff wording.
+Tabs auto-created if missing: `customers`, `orders`, `app_config`.
 
-## Note
+## Notes
 
-- Orders/admin dates in this UI are still **prototype/mock** (not the old Sheets backend).
-- The previous Sheets-backed Next app is preserved under `archive/sheets-next/` if you need it later.
-- Streamlit remains in `legacy/streamlit/`.
+- Previous Sheets-heavy Next app: `archive/sheets-next/`
+- Streamlit: `legacy/streamlit/`
