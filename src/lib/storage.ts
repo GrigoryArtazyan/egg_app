@@ -152,4 +152,120 @@ export async function addOrder(input: {
     return orderId;
   }
 
-  const orders = await
+  const orders = await readJsonFile<OrderRecord[]>("orders.json", []);
+  orders.push({
+    order_id: orderId,
+    phone: input.phone,
+    name: input.name,
+    trays: input.trays,
+    dozens: input.dozens,
+    total_eggs: input.total_eggs,
+    total_price: input.total_price,
+    pickup_date: input.pickup_date,
+    pickup_location: input.pickup_location,
+    created_at: createdAt,
+    status: "pending",
+  });
+  await writeJsonFile("orders.json", orders);
+  return orderId;
+}
+
+export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
+  if (storageBackend() === "unavailable") {
+    throw new StorageUnavailableError(
+      "NO_DATABASE",
+      "Order history requires Google Sheets or Postgres on Vercel.",
+    );
+  }
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsOrdersForPhone(phone));
+  }
+  if (hasPostgres()) {
+    const { rows } = await withDb(() => sql`SELECT * FROM orders ORDER BY created_at DESC`);
+    return rows
+      .map((r) => rowToOrder(r as Record<string, unknown>))
+      .filter((o) => phonesMatch(o.phone, phone));
+  }
+  const orders = await readJsonFile<OrderRecord[]>("orders.json", []);
+  return orders
+    .filter((o) => phonesMatch(o.phone, phone))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function getOrder(orderId: string): Promise<OrderRecord | null> {
+  if (storageBackend() === "unavailable") return null;
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsGetOrder(orderId));
+  }
+  if (hasPostgres()) {
+    const { rows } = await withDb(
+      () => sql`SELECT * FROM orders WHERE order_id = ${orderId} LIMIT 1`,
+    );
+    if (!rows[0]) return null;
+    return rowToOrder(rows[0] as Record<string, unknown>);
+  }
+  const orders = await readJsonFile<OrderRecord[]>("orders.json", []);
+  return orders.find((o) => o.order_id === orderId) ?? null;
+}
+
+export async function updateOrderStatus(orderId: string, status: string): Promise<boolean> {
+  requireWritableStorage();
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsUpdateOrderStatus(orderId, status));
+  }
+  if (hasPostgres()) {
+    const result = await withDb(
+      () => sql`UPDATE orders SET status = ${status} WHERE order_id = ${orderId}`,
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+  const orders = await readJsonFile<OrderRecord[]>("orders.json", []);
+  const idx = orders.findIndex((o) => o.order_id === orderId);
+  if (idx < 0) return false;
+  orders[idx] = { ...orders[idx], status };
+  await writeJsonFile("orders.json", orders);
+  return true;
+}
+
+export async function listAllOrders(): Promise<OrderRecord[]> {
+  if (storageBackend() === "unavailable") {
+    throw new StorageUnavailableError("NO_DATABASE", "Admin orders require Google Sheets or Postgres.");
+  }
+  if (usingSheets()) {
+    return withSheets(() => sheetStore.sheetsListAllOrders());
+  }
+  if (hasPostgres()) {
+    const { rows } = await withDb(() => sql`SELECT * FROM orders ORDER BY created_at DESC`);
+    return rows.map((r) => rowToOrder(r as Record<string, unknown>));
+  }
+  const orders = await readJsonFile<OrderRecord[]>("orders.json", []);
+  return [...orders].sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function saveAllOrders(orders: OrderRecord[]) {
+  requireWritableStorage();
+  if (usingSheets()) {
+    await withSheets(() => sheetStore.sheetsSaveAllOrders(orders));
+    return;
+  }
+  if (hasPostgres()) {
+    await withDb(async () => {
+      for (const o of orders) {
+        await sql`
+          UPDATE orders SET
+            trays = ${o.trays},
+            dozens = ${o.dozens},
+            total_eggs = ${o.total_eggs},
+            total_price = ${o.total_price},
+            pickup_date = ${o.pickup_date},
+            pickup_location = ${o.pickup_location},
+            status = ${o.status},
+            name = ${o.name}
+          WHERE order_id = ${o.order_id}
+        `;
+      }
+    });
+    return;
+  }
+  await writeJsonFile("orders.json", orders);
+}
