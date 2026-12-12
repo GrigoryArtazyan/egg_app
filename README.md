@@ -22,43 +22,28 @@ npm install
 npm run dev
 ```
 
-<<<<<<< Updated upstream
-Open [http://localhost:3000](http://localhost:3000). Locally, without Sheets or Postgres, orders go to `data/*.json`. On **Vercel**, use **Google Sheets** (same as the old Streamlit app) or Postgres — the filesystem is read-only.
-=======
-Open [http://localhost:3000](http://localhost:3000). Storage priority: Google Sheets → Postgres → `data/*.json` on disk.
->>>>>>> Stashed changes
+Open [http://localhost:3000](http://localhost:3000). Locally, without Sheets or Postgres, orders go to `data/*.json`. On **Vercel**, use **Google Sheets** (same as the old Streamlit app) or Postgres, because the filesystem is read-only.
+
+Storage priority: **Sheets → Postgres → local `data/*.json`**.
 
 ## Deploy on Vercel (free hobby tier)
 
 1. **Fork or push** this repo to **your** GitHub account (original repo owner does not matter).
 2. [vercel.com/new](https://vercel.com/new) → Import the repo → Framework **Next.js** (auto-detected).
-<<<<<<< Updated upstream
-3. **Storage (pick one)**  
-   - **Google Sheets (recommended if you used Streamlit):** see [Google Sheets setup](#google-sheets-setup) below. No Vercel Postgres required.  
+3. **Storage (pick one):**
+   - **Google Sheets (recommended if you used Streamlit):** see [Google Sheets setup](#google-sheets-setup) below. No Vercel Postgres required. Share the spreadsheet with the service-account email as **Editor**. Tabs must be named `customers` and `orders` with the usual headers.
    - **Postgres (Neon):** Vercel **Storage → Postgres** → connect. Sets `POSTGRES_URL`.
 4. **Environment variables** (Project → Settings → Environment Variables):
-   - `ADMIN_PASSWORD` — same role as the old `admin_password` secret.
-   - If using Sheets: `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`.
+   - `ADMIN_PASSWORD`: admin sign-in at `/admin` (same role as the old `admin_password` secret).
+   - If using Sheets: `GOOGLE_SHEETS_SPREADSHEET_ID` and `GOOGLE_SERVICE_ACCOUNT_JSON` (paste the full service-account JSON as one value).
 5. Deploy. Every `git push` updates the app; **URLs do not change**.
-=======
-3. **Environment variables** (Project → Settings → Environment Variables):
-   - `ADMIN_PASSWORD` — admin sign-in at `/admin`.
-   - **Orders storage (pick one):**
-     - **Google Sheets** (recommended if you already use Sheets):  
-       `GOOGLE_SHEETS_SPREADSHEET_ID` + `GOOGLE_SERVICE_ACCOUNT_JSON`  
-       (paste the full service-account JSON as one env value). Share the spreadsheet with the service-account email as **Editor**. Tabs must be named `customers` and `orders` with the usual headers.
-     - **Or Postgres**: Storage → Postgres (Neon). Vercel sets `POSTGRES_URL`.
-4. Deploy. Every `git push` updates the app; **URLs do not change**.
-
-Storage priority: **Sheets → Postgres → local `data/*.json`**.
->>>>>>> Stashed changes
 
 ### Stable URL (no new domain on every fix)
 
 | URL type | Behaviour |
 | -------- | --------- |
-| `your-project.vercel.app` | Fixed per Vercel **project** — never changes when you redeploy |
-| **Your custom domain** | Add **once** under Project → **Settings → Domains** — stays forever |
+| `your-project.vercel.app` | Fixed per Vercel **project**, never changes when you redeploy |
+| **Your custom domain** | Add **once** under Project → **Settings → Domains**, stays forever |
 
 Deploy previews may get temporary `*.vercel.app` links; **production** always uses the project domain and your custom domain.
 
@@ -70,7 +55,7 @@ Keep DNS at Cloudflare; point production to Vercel once:
 2. Vercel shows a CNAME target (often `cname.vercel-dns.com`).
 3. Cloudflare DNS → **CNAME** `eggs` → that target. For fastest setup, set proxy to **DNS only** (grey cloud) unless you follow [Vercel + Cloudflare proxy docs](https://vercel.com/docs/projects/domains/working-with-domains/add-a-domain).
 
-You do **not** need to move the GitHub repo or change DNS on each code fix — only redeploys update the app behind the same hostname.
+You do **not** need to move the GitHub repo or change DNS on each code fix. Only redeploys update the app behind the same hostname.
 
 ## Routes
 
@@ -115,10 +100,10 @@ Same spreadsheet layout as `legacy/streamlit/egg_app/storage.py`:
 2. Create a spreadsheet with the three tabs above (header row exactly as shown).
 3. Share the spreadsheet with the service account email (**Editor**).
 4. Set env vars (`.env.local` or Vercel):
-   - `GOOGLE_SHEETS_SPREADSHEET_ID` — ID from the sheet URL.
-   - `GOOGLE_SERVICE_ACCOUNT_JSON` — paste the full JSON (single line on Vercel), **or** locally `GOOGLE_SERVICE_ACCOUNT_FILE` pointing at the key file.
+   - `GOOGLE_SHEETS_SPREADSHEET_ID`: ID from the sheet URL.
+   - `GOOGLE_SERVICE_ACCOUNT_JSON`: paste the full JSON (single line on Vercel), **or** locally `GOOGLE_SERVICE_ACCOUNT_FILE` pointing at the key file.
 
-If both Sheets and `POSTGRES_URL` are set, **Sheets wins** (matches “use spreadsheet instead of database”).
+If both Sheets and `POSTGRES_URL` are set, **Sheets wins** (matches "use spreadsheet instead of database").
 
 ## Legacy Streamlit (optional)
 
@@ -137,4 +122,4 @@ The Streamlit app can still be used for reference:
 2. Create a spreadsheet with `customers` and `orders` tabs; share it with the service account as Editor.
 3. Copy `legacy/streamlit/.streamlit/secrets.toml.example` → `secrets.toml` and set `[google_sheets]`.
 
-If Sheets isn’t configured, it falls back to CSV under `legacy/streamlit/data/`.
+If Sheets isn't configured, it falls back to CSV under `legacy/streamlit/data/`.
