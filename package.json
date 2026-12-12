@@ -1,33 +1,28 @@
 {
-  "name": "farm-fresh-eggs",
-  "version": "0.1.0",
+  "name": "egg-app-web",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "predev": "node scripts/fetch-images.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/fetch-images.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "import-streamlit-csv": "node scripts/import-streamlit-csv.mjs"
+    "fetch-images": "node scripts/fetch-images.mjs"
   },
   "dependencies": {
-    "@vercel/postgres": "^0.10.0",
     "date-fns": "^4.1.0",
-    "framer-motion": "^12.43.0",
-    "googleapis": "^191.0.0",
+    "framer-motion": "^12.4.0",
     "lucide-react": "^0.577.0",
-    "next": "^15.5.9",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "next": "15.1.6",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "@tailwindcss/postcss": "^4.1.13",
+    "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "eslint": "^9",
-    "eslint-config-next": "^15.5.9",
-    "tailwindcss": "^4.1.13",
+    "tailwindcss": "^4.0.0",
     "typescript": "^5"
   }
 }
