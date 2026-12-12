@@ -16,17 +16,23 @@ The old Streamlit app is in `legacy/streamlit/` for reference only.
 ```bash
 cp .env.example .env.local
 # Set ADMIN_PASSWORD in .env.local
+# Optional Sheets: set GOOGLE_SHEETS_SPREADSHEET_ID + GOOGLE_SERVICE_ACCOUNT_FILE
 
 npm install
 npm run dev
 ```
 
+<<<<<<< Updated upstream
 Open [http://localhost:3000](http://localhost:3000). Locally, without Sheets or Postgres, orders go to `data/*.json`. On **Vercel**, use **Google Sheets** (same as the old Streamlit app) or Postgres — the filesystem is read-only.
+=======
+Open [http://localhost:3000](http://localhost:3000). Storage priority: Google Sheets → Postgres → `data/*.json` on disk.
+>>>>>>> Stashed changes
 
 ## Deploy on Vercel (free hobby tier)
 
 1. **Fork or push** this repo to **your** GitHub account (original repo owner does not matter).
 2. [vercel.com/new](https://vercel.com/new) → Import the repo → Framework **Next.js** (auto-detected).
+<<<<<<< Updated upstream
 3. **Storage (pick one)**  
    - **Google Sheets (recommended if you used Streamlit):** see [Google Sheets setup](#google-sheets-setup) below. No Vercel Postgres required.  
    - **Postgres (Neon):** Vercel **Storage → Postgres** → connect. Sets `POSTGRES_URL`.
@@ -34,6 +40,18 @@ Open [http://localhost:3000](http://localhost:3000). Locally, without Sheets or 
    - `ADMIN_PASSWORD` — same role as the old `admin_password` secret.
    - If using Sheets: `GOOGLE_SHEETS_SPREADSHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_JSON`.
 5. Deploy. Every `git push` updates the app; **URLs do not change**.
+=======
+3. **Environment variables** (Project → Settings → Environment Variables):
+   - `ADMIN_PASSWORD` — admin sign-in at `/admin`.
+   - **Orders storage (pick one):**
+     - **Google Sheets** (recommended if you already use Sheets):  
+       `GOOGLE_SHEETS_SPREADSHEET_ID` + `GOOGLE_SERVICE_ACCOUNT_JSON`  
+       (paste the full service-account JSON as one env value). Share the spreadsheet with the service-account email as **Editor**. Tabs must be named `customers` and `orders` with the usual headers.
+     - **Or Postgres**: Storage → Postgres (Neon). Vercel sets `POSTGRES_URL`.
+4. Deploy. Every `git push` updates the app; **URLs do not change**.
+
+Storage priority: **Sheets → Postgres → local `data/*.json`**.
+>>>>>>> Stashed changes
 
 ### Stable URL (no new domain on every fix)
 

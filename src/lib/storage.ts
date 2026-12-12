@@ -4,6 +4,7 @@ import { sql } from "@vercel/postgres";
 import { randomBytes } from "crypto";
 import { ensureSchema, hasPostgres } from "@/lib/db";
 import {
+<<<<<<< Updated upstream
   requireWritableStorage,
   storageBackend,
   StorageUnavailableError,
@@ -12,6 +13,13 @@ import {
 } from "@/lib/storage-backend";
 import { phonesMatch } from "@/lib/phone";
 import * as sheetStore from "@/lib/storage-sheets";
+=======
+  hasSheets,
+  sheetsAppendRow,
+  sheetsGetRecords,
+  sheetsSaveRecords,
+} from "@/lib/sheets";
+>>>>>>> Stashed changes
 
 export type OrderRecord = {
   order_id: string;
@@ -72,8 +80,19 @@ function rowToOrder(r: Record<string, unknown>): OrderRecord {
   };
 }
 
+<<<<<<< Updated upstream
 async function withDb<T>(fn: () => Promise<T>): Promise<T> {
   try {
+=======
+export async function upsertCustomer(phone: string, name: string) {
+  if (hasSheets()) {
+    const customers = await sheetsGetRecords("customers");
+    if (customers.some((c) => c.phone === phone)) return;
+    await sheetsAppendRow("customers", [phone, name, new Date().toISOString()]);
+    return;
+  }
+  if (hasPostgres()) {
+>>>>>>> Stashed changes
     await ensureSchema();
     return await fn();
   } catch (err) {
@@ -136,6 +155,23 @@ export async function addOrder(input: {
   const orderId = randomBytes(4).toString("hex").toUpperCase();
   const createdAt = new Date().toISOString();
 
+  if (hasSheets()) {
+    await sheetsAppendRow("orders", [
+      orderId,
+      input.phone,
+      input.name,
+      input.trays,
+      input.dozens,
+      input.total_eggs,
+      input.total_price,
+      input.pickup_date,
+      input.pickup_location,
+      createdAt,
+      "pending",
+    ]);
+    return orderId;
+  }
+
   if (hasPostgres()) {
     await withDb(async () => {
       await sql`
@@ -171,6 +207,7 @@ export async function addOrder(input: {
 }
 
 export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
+<<<<<<< Updated upstream
   if (storageBackend() === "unavailable") {
     throw new StorageUnavailableError(
       "NO_DATABASE",
@@ -179,6 +216,14 @@ export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
   }
   if (usingSheets()) {
     return withSheets(() => sheetStore.sheetsOrdersForPhone(phone));
+=======
+  if (hasSheets()) {
+    const orders = await sheetsGetRecords("orders");
+    return orders
+      .filter((o) => o.phone === phone)
+      .map((o) => rowToOrder(o))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+>>>>>>> Stashed changes
   }
   if (hasPostgres()) {
     const { rows } = await withDb(() => sql`SELECT * FROM orders ORDER BY created_at DESC`);
@@ -193,9 +238,16 @@ export async function ordersForPhone(phone: string): Promise<OrderRecord[]> {
 }
 
 export async function getOrder(orderId: string): Promise<OrderRecord | null> {
+<<<<<<< Updated upstream
   if (storageBackend() === "unavailable") return null;
   if (usingSheets()) {
     return withSheets(() => sheetStore.sheetsGetOrder(orderId));
+=======
+  if (hasSheets()) {
+    const orders = await sheetsGetRecords("orders");
+    const row = orders.find((o) => o.order_id === orderId);
+    return row ? rowToOrder(row) : null;
+>>>>>>> Stashed changes
   }
   if (hasPostgres()) {
     const { rows } = await withDb(
@@ -209,9 +261,23 @@ export async function getOrder(orderId: string): Promise<OrderRecord | null> {
 }
 
 export async function updateOrderStatus(orderId: string, status: string): Promise<boolean> {
+<<<<<<< Updated upstream
   requireWritableStorage();
   if (usingSheets()) {
     return withSheets(() => sheetStore.sheetsUpdateOrderStatus(orderId, status));
+=======
+  if (hasSheets()) {
+    const orders = await sheetsGetRecords("orders");
+    let found = false;
+    for (const row of orders) {
+      if (row.order_id === orderId) {
+        row.status = status;
+        found = true;
+      }
+    }
+    if (found) await sheetsSaveRecords("orders", orders);
+    return found;
+>>>>>>> Stashed changes
   }
   if (hasPostgres()) {
     const result = await withDb(
@@ -228,11 +294,19 @@ export async function updateOrderStatus(orderId: string, status: string): Promis
 }
 
 export async function listAllOrders(): Promise<OrderRecord[]> {
+<<<<<<< Updated upstream
   if (storageBackend() === "unavailable") {
     throw new StorageUnavailableError("NO_DATABASE", "Admin orders require Google Sheets or Postgres.");
   }
   if (usingSheets()) {
     return withSheets(() => sheetStore.sheetsListAllOrders());
+=======
+  if (hasSheets()) {
+    const orders = await sheetsGetRecords("orders");
+    return orders
+      .map((o) => rowToOrder(o))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+>>>>>>> Stashed changes
   }
   if (hasPostgres()) {
     const { rows } = await withDb(() => sql`SELECT * FROM orders ORDER BY created_at DESC`);
@@ -243,9 +317,17 @@ export async function listAllOrders(): Promise<OrderRecord[]> {
 }
 
 export async function saveAllOrders(orders: OrderRecord[]) {
+<<<<<<< Updated upstream
   requireWritableStorage();
   if (usingSheets()) {
     await withSheets(() => sheetStore.sheetsSaveAllOrders(orders));
+=======
+  if (hasSheets()) {
+    await sheetsSaveRecords(
+      "orders",
+      orders.map((o) => ({ ...o })),
+    );
+>>>>>>> Stashed changes
     return;
   }
   if (hasPostgres()) {
