@@ -15,6 +15,7 @@ export type CheckoutPayload = {
   dozens: number
   pickup_date: string
   pickup_location: string
+  notes: string
 }
 
 type CheckoutDate = { id: string; day: string; date: string; locationIds?: string[] }
@@ -57,6 +58,7 @@ export default function Checkout(props: Props) {
   const [locationId, setLocationId] = useState(locations[0]?.id ?? '')
   const [name, setName] = useState(initialName)
   const [phone, setPhone] = useState(initialPhone)
+  const [notes, setNotes] = useState('')
 
   useEffect(() => {
     if (!dates.some((d) => d.id === date) && dates[0]) setDate(dates[0].id)
@@ -115,6 +117,11 @@ export default function Checkout(props: Props) {
             <motion.p variants={RISE} transition={RISE_T} className="mt-3 max-w-sm text-lg text-ink-soft">
               {summary} ({eggs} eggs) will be waiting for you on {pickup} at {place?.time}, {place?.name}. Pay ${total} at pickup.
             </motion.p>
+            {notes.trim() ? (
+              <motion.p variants={RISE} transition={RISE_T} className="mt-3 max-w-sm text-sm text-ink-soft">
+                Note: {notes.trim()}
+              </motion.p>
+            ) : null}
           </motion.div>
           <div className="shrink-0 border-t-2 border-ink bg-shell px-5 py-4">
             <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
@@ -223,6 +230,20 @@ export default function Checkout(props: Props) {
                 />
                 <span className="mt-1.5 block text-sm text-ink-soft">We text you when your eggs are ready</span>
               </label>
+              <label className="block">
+                <span className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="font-semibold">Special requests</span>
+                  <span className="text-sm font-medium text-ink-soft">Optional</span>
+                </span>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value.slice(0, 500))}
+                  rows={3}
+                  placeholder="Duck eggs, salmon, allergy note…"
+                  className="w-full resize-none rounded-xl border-2 border-line bg-paper px-4 py-3 text-ink outline-none placeholder:text-ink-soft/50 focus:border-ink"
+                />
+                <span className="mt-1.5 block text-sm text-ink-soft">We’ll do our best — availability varies.</span>
+              </label>
             </section>
 
             {state === 'error' && (
@@ -253,6 +274,7 @@ export default function Checkout(props: Props) {
                   dozens,
                   pickup_date: date,
                   pickup_location: locationId,
+                  notes: notes.trim(),
                 })
               }
               className={`rounded-xl px-6 py-3 font-bold whitespace-nowrap text-white transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-soft disabled:opacity-100 ${

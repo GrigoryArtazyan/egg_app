@@ -9,6 +9,7 @@ export type PastOrder = {
   pickupDate: string
   locationId: string
   status: OrderStatus
+  notes?: string
 }
 
 /** Priya's orders, newest first. */

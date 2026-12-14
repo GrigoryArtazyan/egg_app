@@ -21,6 +21,7 @@ export type OrderRecord = {
   total_price: number
   pickup_date: string
   pickup_location: string
+  notes: string
   created_at: string
   status: string
 }
@@ -58,6 +59,7 @@ function recordToOrder(r: Record<string, string>): OrderRecord {
     total_price: Number(r.total_price) || 0,
     pickup_date: r.pickup_date,
     pickup_location: r.pickup_location ?? '',
+    notes: r.notes ?? '',
     created_at: r.created_at,
     status: r.status || 'pending',
   }
@@ -76,6 +78,7 @@ function orderToRecord(o: OrderRecord): Record<string, string> {
     total_price: String(o.total_price),
     pickup_date: o.pickup_date,
     pickup_location: o.pickup_location,
+    notes: o.notes ?? '',
     created_at: o.created_at,
     status: o.status,
   }
@@ -103,10 +106,12 @@ export async function addOrder(input: {
   total_price: number
   pickup_date: string
   pickup_location: string
+  notes?: string
 }): Promise<string> {
+  const notes = (input.notes ?? '').trim().slice(0, 500)
   const order_id = randomBytes(4).toString('hex').toUpperCase()
   const created_at = new Date().toISOString()
-  const order: OrderRecord = { order_id, created_at, status: 'pending', ...input }
+  const order: OrderRecord = { order_id, created_at, status: 'pending', ...input, notes }
 
   if (usingSheets()) {
     await sheetsAppendRow(

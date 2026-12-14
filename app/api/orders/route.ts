@@ -26,6 +26,7 @@ export async function POST(req: Request) {
     const dozens = Math.max(0, Math.min(9, Number(body.dozens) || 0))
     const pickup_date = String(body.pickup_date ?? '')
     const pickup_location = String(body.pickup_location ?? '')
+    const notes = String(body.notes ?? '').trim().slice(0, 500)
 
     if (!name) return NextResponse.json({ error: 'name required' }, { status: 400 })
     if (!phone) return NextResponse.json({ error: 'valid mobile required' }, { status: 400 })
@@ -45,6 +46,7 @@ export async function POST(req: Request) {
       total_price,
       pickup_date,
       pickup_location,
+      notes,
     })
     return NextResponse.json({ order_id, total_eggs, total_price })
   } catch (err) {

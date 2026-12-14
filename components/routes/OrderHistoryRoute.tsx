@@ -14,6 +14,7 @@ function mapOrder(o: {
   pickup_date: string
   pickup_location: string
   status: string
+  notes?: string
 }): PastOrder {
   const d = new Date(`${o.pickup_date}T12:00:00`)
   const placed = new Date(o.created_at)
@@ -30,6 +31,7 @@ function mapOrder(o: {
       : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
     locationId: o.pickup_location,
     status,
+    notes: o.notes ?? '',
   }
 }
 

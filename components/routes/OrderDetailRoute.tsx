@@ -32,6 +32,7 @@ export default function OrderDetailRoute({ orderId }: { orderId: string }) {
             : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
           locationId: o.pickup_location,
           status: o.status === 'cancelled' ? 'cancelled' : o.status === 'picked-up' ? 'picked-up' : 'upcoming',
+          notes: typeof o.notes === 'string' ? o.notes : '',
         })
       })
       .catch(() => setMissing(true))

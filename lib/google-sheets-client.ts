@@ -18,6 +18,7 @@ export const ORDERS_HEADERS = [
   "pickup_location",
   "created_at",
   "status",
+  "notes",
 ] as const;
 
 export const APP_CONFIG_HEADERS = ["key", "value"] as const;
@@ -104,12 +105,37 @@ async function ensureSheetTab(tab: string, headers: readonly string[]) {
   ensuredTabs.add(tab);
 }
 
-function rowToRecord(headers: readonly string[], row: string[]): Record<string, string> {
+function rowToRecord(
+  headers: readonly string[],
+  row: string[],
+  columnIndex?: Map<string, number>,
+): Record<string, string> {
   const out: Record<string, string> = {};
   headers.forEach((h, i) => {
-    out[h] = (row[i] ?? "").trim();
+    const idx = columnIndex?.get(h) ?? i;
+    out[h] = (row[idx] ?? "").trim();
   });
   return out;
+}
+
+/** Make sure row 1 lists every expected header (adds new columns like notes). */
+async function ensureHeaderRow(tab: string, headers: readonly string[]) {
+  const sid = spreadsheetId();
+  if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
+  const sheets = await getSheets();
+  const result = await sheets.spreadsheets.values.get({
+    spreadsheetId: sid,
+    range: `${tab}!1:1`,
+  });
+  const head = ((result.data.values?.[0] ?? []) as string[]).map((c) => String(c).trim());
+  const missing = headers.filter((h) => !head.includes(h));
+  if (!missing.length && headers.every((h, i) => head[i] === h)) return;
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: sid,
+    range: `${tab}!A1`,
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values: [[...headers]] },
+  });
 }
 
 /** Read all data rows from a tab (header row required). */
@@ -121,6 +147,7 @@ export async function sheetsGetRecords(
   if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
 
   await ensureSheetTab(tab, headers);
+  await ensureHeaderRow(tab, headers);
   const sheets = await getSheets();
   const result = await sheets.spreadsheets.values.get({
     spreadsheetId: sid,
@@ -130,11 +157,16 @@ export async function sheetsGetRecords(
   if (!values.length) return [];
 
   const head = values[0].map((c) => String(c).trim());
-  const headerMatch = headers.every((h, i) => head[i] === h);
-  const start = headerMatch ? 1 : 0;
+  const looksLikeHeader = headers.some((h) => head.includes(h));
+  const start = looksLikeHeader ? 1 : 0;
+  const columnIndex = new Map(head.map((h, i) => [h, i]));
   const rows: Record<string, string>[] = [];
   for (const raw of values.slice(start)) {
-    const record = rowToRecord(headers, raw.map((c) => String(c)));
+    const record = rowToRecord(
+      headers,
+      raw.map((c) => String(c)),
+      looksLikeHeader ? columnIndex : undefined,
+    );
     if (headers.some((h) => record[h])) rows.push(record);
   }
   return rows;
@@ -146,6 +178,7 @@ export async function sheetsAppendRow(tab: string, headers: readonly string[], r
   if (!sid) throw new Error("GOOGLE_SHEETS_SPREADSHEET_ID is not set");
 
   await ensureSheetTab(tab, headers);
+  await ensureHeaderRow(tab, headers);
   const sheets = await getSheets();
   await sheets.spreadsheets.values.append({
     spreadsheetId: sid,

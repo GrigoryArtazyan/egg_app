@@ -77,6 +77,12 @@ export default function OrderDetail(props: Props) {
                 </span>
               </div>
               <p className="mt-1 text-sm text-ink-soft">{orderEggs(order)} eggs in total</p>
+              {order.notes?.trim() ? (
+                <div className="mt-3 rounded-xl bg-shell px-3 py-2.5">
+                  <p className="text-xs font-semibold tracking-wide text-ink-soft uppercase">Special requests</p>
+                  <p className="mt-1 text-sm whitespace-pre-wrap">{order.notes.trim()}</p>
+                </div>
+              ) : null}
             </section>
 
             <section className="mt-8">
