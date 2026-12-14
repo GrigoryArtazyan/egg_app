@@ -1,6 +1,6 @@
 # Abbotsford Farm Fresh Eggs
 
-Pre-order trays/dozens, optional wild sockeye salmon, pickup date & location. Same Magic Patterns design.
+Pre-order trays/dozens, pickup date & location. Same Magic Patterns design.
 
 ## Local
 

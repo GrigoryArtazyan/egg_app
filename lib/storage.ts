@@ -17,7 +17,6 @@ export type OrderRecord = {
   name: string
   trays: number
   dozens: number
-  salmon: number
   total_eggs: number
   total_price: number
   pickup_date: string
@@ -55,7 +54,6 @@ function recordToOrder(r: Record<string, string>): OrderRecord {
     name: r.name,
     trays: Number(r.trays) || 0,
     dozens: Number(r.dozens) || 0,
-    salmon: Number(r.salmon) || 0,
     total_eggs: Number(r.total_eggs) || 0,
     total_price: Number(r.total_price) || 0,
     pickup_date: r.pickup_date,
@@ -72,7 +70,8 @@ function orderToRecord(o: OrderRecord): Record<string, string> {
     name: o.name,
     trays: String(o.trays),
     dozens: String(o.dozens),
-    salmon: String(o.salmon),
+    // Keep writing 0 so existing Sheets header columns stay aligned.
+    salmon: '0',
     total_eggs: String(o.total_eggs),
     total_price: String(o.total_price),
     pickup_date: o.pickup_date,
@@ -100,7 +99,6 @@ export async function addOrder(input: {
   name: string
   trays: number
   dozens: number
-  salmon: number
   total_eggs: number
   total_price: number
   pickup_date: string

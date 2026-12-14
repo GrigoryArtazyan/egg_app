@@ -24,7 +24,6 @@ export async function POST(req: Request) {
     const phone = normalizePhone(String(body.phone ?? ''))
     const trays = Math.max(0, Math.min(9, Number(body.trays) || 0))
     const dozens = Math.max(0, Math.min(9, Number(body.dozens) || 0))
-    const salmon = Math.max(0, Math.min(9, Number(body.salmon) || 0))
     const pickup_date = String(body.pickup_date ?? '')
     const pickup_location = String(body.pickup_location ?? '')
 
@@ -35,14 +34,13 @@ export async function POST(req: Request) {
     if (trays + dozens === 0) return NextResponse.json({ error: 'empty order' }, { status: 400 })
 
     const total_eggs = eggCount(trays, dozens)
-    const total_price = orderTotal(trays, dozens, salmon)
+    const total_price = orderTotal(trays, dozens)
     await upsertCustomer(phone, name)
     const order_id = await addOrder({
       phone,
       name,
       trays,
       dozens,
-      salmon,
       total_eggs,
       total_price,
       pickup_date,

@@ -1,20 +1,18 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { ArrowLeft, Minus, Plus, Snowflake } from 'lucide-react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { ArrowLeft } from 'lucide-react'
+import { MotionConfig, motion } from 'framer-motion'
 
 import { PACKS, lineTotal } from '@/lib/eggs'
 import { EASE, tap, tapTransition, RadioDot } from '@/lib/motion'
 import { PickupMap, PICKUP_LOCATIONS, type PickupLocation } from '@/lib/components/PickupMap'
-import { SALMON_PRICE } from '@/lib/pricing'
 
 export type CheckoutPayload = {
   name: string
   phone: string
   trays: number
   dozens: number
-  salmon: number
   pickup_date: string
   pickup_location: string
 }
@@ -25,7 +23,6 @@ type Props = {
   state?: 'default' | 'error' | 'sending' | 'confirmed'
   trays?: number
   dozens?: number
-  salmon?: number
   dates?: CheckoutDate[]
   locations?: PickupLocation[]
   initialName?: string
@@ -43,7 +40,6 @@ export default function Checkout(props: Props) {
     state = 'default',
     trays = 1,
     dozens = 0,
-    salmon: initialSalmon = 0,
     dates: propDates,
     locations: propLocations,
     initialName = '',
@@ -57,8 +53,6 @@ export default function Checkout(props: Props) {
   const dates = propDates?.length ? propDates : FALLBACK_DATES
   const locations = propLocations?.length ? propLocations : PICKUP_LOCATIONS
 
-  const [salmon, setSalmonState] = useState(initialSalmon)
-  const setSalmon = (n: number) => setSalmonState(Math.max(0, Math.min(9, n)))
   const [date, setDate] = useState(dates[0]?.id ?? '')
   const [locationId, setLocationId] = useState(locations[0]?.id ?? '')
   const [name, setName] = useState(initialName)
@@ -87,14 +81,9 @@ export default function Checkout(props: Props) {
   const lines = PACKS.filter((p) => (qty[p.id] ?? 0) > 0)
   const total = lines.reduce((s, p) => s + lineTotal(p, qty[p.id]), 0)
   const eggs = lines.reduce((s, p) => s + p.count * qty[p.id], 0)
-  const salmonTotal = salmon * SALMON_PRICE
-  const grandTotal = total + salmonTotal
   const phoneDigits = phone.replace(/\D/g, '')
   const ready = name.trim().length > 1 && phoneDigits.length >= 10
-  const summary = [
-    ...lines.map((p) => `${qty[p.id]} × ${p.name.toLowerCase()}`),
-    ...(salmon > 0 ? [`${salmon} lb wild sockeye salmon`] : []),
-  ].join(' + ')
+  const summary = lines.map((p) => `${qty[p.id]} × ${p.name.toLowerCase()}`).join(' + ')
 
   if (state === 'confirmed') {
     return (
@@ -124,13 +113,8 @@ export default function Checkout(props: Props) {
               Your eggs are reserved
             </motion.h1>
             <motion.p variants={RISE} transition={RISE_T} className="mt-3 max-w-sm text-lg text-ink-soft">
-              {summary} ({eggs} eggs) will be waiting for you on {pickup} at {place?.time}, {place?.name}. Pay ${grandTotal} at pickup.
+              {summary} ({eggs} eggs) will be waiting for you on {pickup} at {place?.time}, {place?.name}. Pay ${total} at pickup.
             </motion.p>
-            {salmon > 0 && (
-              <motion.p variants={RISE} transition={RISE_T} className="mt-3 inline-flex items-center gap-1.5 text-sm text-ink-soft">
-                <Snowflake className="h-4 w-4" /> Bring a cooler bag for your salmon. Keep it frozen.
-              </motion.p>
-            )}
           </motion.div>
           <div className="shrink-0 border-t-2 border-ink bg-shell px-5 py-4">
             <div className="mx-auto grid max-w-md grid-cols-2 gap-3">
@@ -171,52 +155,7 @@ export default function Checkout(props: Props) {
                     <span className="font-semibold">${lineTotal(p, qty[p.id])}</span>
                   </li>
                 ))}
-                <AnimatePresence initial={false}>
-                  {salmon > 0 && (
-                    <motion.li key="salmon" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2, ease: EASE }} className="overflow-hidden">
-                      <span className="flex items-baseline justify-between gap-4 py-2">
-                        <span className="font-bold">{salmon} lb × Sockeye salmon</span>
-                        <span className="font-semibold">${salmonTotal}</span>
-                      </span>
-                    </motion.li>
-                  )}
-                </AnimatePresence>
               </ul>
-            </section>
-
-            <section className={`mt-8 overflow-hidden rounded-2xl border-2 bg-paper transition-colors duration-150 ease-out ${salmon > 0 ? 'border-ink' : 'border-line'}`}>
-              <div className="p-4 sm:p-5">
-                <p className="text-sm font-semibold text-leaf">Add to your order (optional)</p>
-                <div className="mt-2 flex items-start gap-3">
-                  <img src={SALMON.photo} alt="A wild sockeye salmon fillet" className="h-20 w-20 shrink-0 rounded-xl bg-white object-cover" />
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-lg leading-tight font-bold">Wild Sockeye Salmon Fillet</h2>
-                    <p className="mt-0.5 text-sm text-ink-soft">1 lb · ${SALMON_PRICE}</p>
-                  </div>
-                </div>
-                <p className="mt-3 font-semibold">Wild. Fresh. Just like the eggs.</p>
-                <p className="mt-1 text-sm text-ink-soft">Directly sourced from the fisherman. Keep frozen to keep it fresh.</p>
-                <div className="mt-4 h-12">
-                  {salmon === 0 ? (
-                    <motion.button type="button" whileTap={tap} transition={tapTransition} onClick={() => setSalmon(1)} className="inline-flex h-full w-full items-center justify-center gap-1.5 rounded-xl border-2 border-ink font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell">
-                      <Plus className="h-4 w-4" /> Add 1 lb · ${SALMON_PRICE}
-                    </motion.button>
-                  ) : (
-                    <div className="flex h-full items-center justify-between gap-4">
-                      <span className="font-semibold">{salmon} lb in your order</span>
-                      <div className="flex items-center rounded-xl border-2 border-ink">
-                        <button type="button" aria-label="Remove 1 lb salmon" onClick={() => setSalmon(salmon - 1)} className="flex h-11 w-11 items-center justify-center transition-colors duration-150 ease-out hover:bg-cream">
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <span className="w-6 text-center font-display text-xl" aria-live="polite">{salmon}</span>
-                        <button type="button" aria-label="Add 1 lb salmon" onClick={() => setSalmon(salmon + 1)} className="flex h-11 w-11 items-center justify-center transition-colors duration-150 ease-out hover:bg-cream">
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
             </section>
 
             <section className="mt-8">
@@ -298,9 +237,9 @@ export default function Checkout(props: Props) {
           <div className="mx-auto flex max-w-xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
             <div className="min-w-0">
               <p className="truncate text-sm text-ink-soft">
-                {eggs} eggs{salmon > 0 ? ` + ${salmon} lb salmon` : ''} · {chosenDate?.date}
+                {eggs} eggs · {chosenDate?.date}
               </p>
-              <p className="font-display text-2xl leading-tight">${grandTotal}</p>
+              <p className="font-display text-2xl leading-tight">${total}</p>
             </div>
             <motion.button
               whileTap={ready && state !== 'sending' ? tap : undefined}
@@ -312,7 +251,6 @@ export default function Checkout(props: Props) {
                   phone: phone.trim(),
                   trays,
                   dozens,
-                  salmon,
                   pickup_date: date,
                   pickup_location: locationId,
                 })
@@ -330,6 +268,5 @@ export default function Checkout(props: Props) {
   )
 }
 
-const SALMON = { photo: '/images/salmon.jpg' }
 const RISE = { hidden: { opacity: 0, y: 8 }, shown: { opacity: 1, y: 0 } }
 const RISE_T = { duration: 0.25, ease: EASE }

@@ -7,7 +7,6 @@ const CDN = 'https://cdn.magicpatterns.com/patterns/generated-images'
 const IMAGES = {
   'tray.jpg': `${CDN}/b9500b4e-dac7-44cf-9aaf-70af730ba42d.jpg`,
   'dozen.jpg': `${CDN}/8c8c81b9-12ca-460d-9b79-28bc754ba667.jpg`,
-  'salmon.jpg': 'https://cdn.magicpatterns.com/uploads/asznMnG1f82p2VbSqAuRtW/IMG_7316.jpg',
 }
 
 mkdirSync('public/images', { recursive: true })
