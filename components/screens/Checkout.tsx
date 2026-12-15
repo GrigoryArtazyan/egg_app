@@ -166,9 +166,12 @@ export default function Checkout(props: Props) {
             </section>
 
             <section className="mt-8">
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <h2 className="text-lg font-bold">Pickup date</h2>
-                <p className="text-sm text-ink-soft">{place?.name} pickups at {place?.time}</p>
+                <p className="text-right text-sm text-ink-soft">
+                  {place?.name} pickups at {place?.time}
+                  <span className="mt-0.5 block text-xs">Time varies on the day of delivery</span>
+                </p>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {dates.map((d) => {
@@ -186,7 +189,6 @@ export default function Checkout(props: Props) {
 
             <section className="mt-8">
               <h2 className="mb-3 text-lg font-bold">Pickup location</h2>
-              <p className="mb-3 text-sm text-ink-soft">Windows are approximate — traffic can shift them on the day.</p>
               <div role="radiogroup" aria-label="Pickup location" className="mb-4 grid gap-2">
                 {allowedLocations.map((l) => {
                   const on = l.id === place?.id
