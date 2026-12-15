@@ -34,6 +34,13 @@ function hasObsoleteLocations(locations: { id: string }[]) {
   return locations.some((l) => OBSOLETE_LOCATION_IDS.has(l.id))
 }
 
+function needsPickupTimeRefresh(locations: { id: string; time?: string }[]) {
+  return locations.some((l) => {
+    const fallback = locMeta.get(l.id)
+    return Boolean(fallback && l.time !== fallback.time)
+  })
+}
+
 function normalizeConfig(raw: Partial<AppConfig> | null): AppConfig {
   if (!raw?.locations?.length || hasObsoleteLocations(raw.locations)) {
     return structuredClone(DEFAULT_CONFIG)
@@ -45,7 +52,8 @@ function normalizeConfig(raw: Partial<AppConfig> | null): AppConfig {
       name: l.name ?? fallback?.name ?? '',
       area: l.area ?? fallback?.area ?? '',
       address: l.address ?? fallback?.address ?? '',
-      time: l.time ?? fallback?.time ?? '6:00 PM',
+      // Known stops take their window from code so traffic ranges stay in sync.
+      time: fallback?.time ?? l.time ?? '~6–7 PM',
       spot: l.spot ?? fallback?.spot ?? '',
       active: l.active ?? true,
       lat: l.lat ?? fallback?.lat,
@@ -88,8 +96,12 @@ export async function getAppConfig(): Promise<AppConfig> {
       const row = rows.find((r) => r.key === CONFIG_KEY)
       const parsed = row?.value ? parseStored(row.value) : null
       const existing = normalizeConfig(parsed)
-      // Persist when missing or when migrating off Farm gate / Science World.
-      if (!parsed?.locations?.length || hasObsoleteLocations(parsed.locations)) {
+      // Persist when missing, migrating old spots, or refreshing pickup windows.
+      if (
+        !parsed?.locations?.length ||
+        hasObsoleteLocations(parsed.locations) ||
+        needsPickupTimeRefresh(parsed.locations)
+      ) {
         await saveSheets(existing)
       }
       return existing
@@ -103,7 +115,10 @@ export async function getAppConfig(): Promise<AppConfig> {
     const raw = await readFile(DATA_PATH, 'utf8')
     const parsed = JSON.parse(raw) as AppConfig
     const normalized = normalizeConfig(parsed)
-    if (hasObsoleteLocations(parsed.locations ?? [])) {
+    if (
+      hasObsoleteLocations(parsed.locations ?? []) ||
+      needsPickupTimeRefresh(parsed.locations ?? [])
+    ) {
       await writeFile(DATA_PATH, JSON.stringify(normalized, null, 2), 'utf8')
     }
     return normalized

@@ -186,6 +186,7 @@ export default function Checkout(props: Props) {
 
             <section className="mt-8">
               <h2 className="mb-3 text-lg font-bold">Pickup location</h2>
+              <p className="mb-3 text-sm text-ink-soft">Windows are approximate — traffic can shift them on the day.</p>
               <div role="radiogroup" aria-label="Pickup location" className="mb-4 grid gap-2">
                 {allowedLocations.map((l) => {
                   const on = l.id === place?.id
