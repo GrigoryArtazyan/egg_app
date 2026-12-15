@@ -170,7 +170,7 @@ export default function Checkout(props: Props) {
                 <h2 className="text-lg font-bold">Pickup date</h2>
                 <p className="text-right text-sm text-ink-soft">
                   {place?.name} pickups at {place?.time}
-                  <span className="mt-0.5 block text-xs">Time varies on the day of delivery</span>
+                  <span className="mt-0.5 block text-xs">Time might vary on the day of delivery</span>
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
