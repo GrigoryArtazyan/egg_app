@@ -19,6 +19,7 @@ export type CheckoutPayload = {
 }
 
 type CheckoutDate = { id: string; day: string; date: string; locationIds?: string[] }
+type Step = 'pickup' | 'details'
 
 type Props = {
   state?: 'default' | 'error' | 'sending' | 'confirmed'
@@ -54,6 +55,7 @@ export default function Checkout(props: Props) {
   const dates = propDates?.length ? propDates : FALLBACK_DATES
   const locations = propLocations?.length ? propLocations : PICKUP_LOCATIONS
 
+  const [step, setStep] = useState<Step>('pickup')
   const [date, setDate] = useState(dates[0]?.id ?? '')
   const [locationId, setLocationId] = useState(locations[0]?.id ?? '')
   const [name, setName] = useState(initialName)
@@ -86,6 +88,7 @@ export default function Checkout(props: Props) {
   const phoneDigits = phone.replace(/\D/g, '')
   const ready = name.trim().length > 1 && phoneDigits.length >= 10
   const summary = lines.map((p) => `${qty[p.id]} × ${p.name.toLowerCase()}`).join(' + ')
+  const canContinuePickup = Boolean(chosenDate && place)
 
   if (state === 'confirmed') {
     return (
@@ -138,20 +141,105 @@ export default function Checkout(props: Props) {
     )
   }
 
+  if (step === 'pickup') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="flex h-dvh flex-col bg-cream font-sans text-ink">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto max-w-xl px-5 pt-5 pb-8 sm:px-8">
+              <motion.button whileTap={tap} transition={tapTransition} onClick={onBack} className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell">
+                <ArrowLeft className="h-4 w-4" /> Edit order
+              </motion.button>
+
+              <h1 className="mt-3 font-display text-[34px] leading-[1.05] sm:text-5xl">Pickup</h1>
+              <p className="mt-2 text-ink-soft">Choose a date and spot. Time might vary on the day of delivery.</p>
+
+              <section className="mt-8">
+                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <h2 className="text-lg font-bold">Pickup date</h2>
+                  <p className="text-right text-sm text-ink-soft">
+                    {place?.name} pickups at {place?.time}
+                    <span className="mt-0.5 block text-xs">Time might vary on the day of delivery</span>
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {dates.map((d) => {
+                    const on = d.id === date
+                    return (
+                      <motion.button key={d.id} whileTap={tap} transition={tapTransition} onClick={() => setDate(d.id)} aria-pressed={on} className={`relative rounded-xl border-2 px-3 py-3 text-center transition-colors duration-200 ease-out ${on ? 'border-ink text-cream' : 'border-line bg-paper hover:border-ink-soft'}`}>
+                        {on && <motion.span layoutId="checkout-date" transition={{ duration: 0.24, ease: EASE }} className="absolute -inset-0.5 rounded-xl bg-ink" />}
+                        <span className="relative block text-sm">{d.day}</span>
+                        <span className="relative block font-bold">{d.date}</span>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+              </section>
+
+              <section className="mt-8">
+                <h2 className="mb-3 text-lg font-bold">Pickup location</h2>
+                <div role="radiogroup" aria-label="Pickup location" className="mb-4 grid gap-2">
+                  {allowedLocations.map((l) => {
+                    const on = l.id === place?.id
+                    return (
+                      <motion.button key={l.id} role="radio" aria-checked={on} whileTap={{ scale: 0.98 }} transition={tapTransition} onClick={() => setLocationId(l.id)} className={`flex items-center gap-3 rounded-xl border-2 bg-paper px-4 py-3 text-left transition-colors duration-150 ease-out ${on ? 'border-ink' : 'border-line hover:border-ink-soft'}`}>
+                        <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-orange' : 'border-line'}`}>
+                          <RadioDot on={on} className="h-2.5 w-2.5 rounded-full bg-orange" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold">{l.name}</span>
+                          <span className="block truncate text-sm text-ink-soft">{l.area}</span>
+                        </span>
+                        <span className="text-sm font-semibold whitespace-nowrap">{l.time}</span>
+                      </motion.button>
+                    )
+                  })}
+                </div>
+                {place && <PickupMap location={place} when={`${pickup} · ${place.time}`} />}
+              </section>
+            </div>
+          </div>
+
+          <div className="shrink-0 border-t-2 border-ink bg-shell">
+            <div className="mx-auto flex max-w-xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+              <div className="min-w-0">
+                <p className="truncate text-sm text-ink-soft">
+                  {place?.name} · {chosenDate?.date}
+                </p>
+                <p className="font-display text-2xl leading-tight">{place?.time}</p>
+              </div>
+              <motion.button
+                whileTap={canContinuePickup ? tap : undefined}
+                transition={tapTransition}
+                disabled={!canContinuePickup}
+                onClick={() => setStep('details')}
+                className={`rounded-xl px-6 py-3 font-bold whitespace-nowrap text-white transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-soft disabled:opacity-100 ${
+                  canContinuePickup ? 'bg-leaf hover:bg-moss-dark' : 'bg-line text-ink-soft'
+                }`}
+              >
+                Continue
+              </motion.button>
+            </div>
+          </div>
+        </div>
+      </MotionConfig>
+    )
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex h-dvh flex-col bg-cream font-sans text-ink">
         <div className="min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-xl px-5 pt-5 pb-8 sm:px-8">
-            <motion.button whileTap={tap} transition={tapTransition} onClick={onBack} className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell">
-              <ArrowLeft className="h-4 w-4" /> Edit order
+            <motion.button whileTap={tap} transition={tapTransition} onClick={() => setStep('pickup')} className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 font-semibold whitespace-nowrap transition-colors duration-150 ease-out hover:bg-shell">
+              <ArrowLeft className="h-4 w-4" /> Change pickup
             </motion.button>
 
             <h1 className="mt-3 font-display text-[34px] leading-[1.05] sm:text-5xl">Almost done</h1>
-            <p className="mt-2 text-ink-soft">Tell us who&apos;s picking up. You pay when you collect.</p>
+            <p className="mt-2 text-ink-soft">Confirm your order and who&apos;s picking up. You pay when you collect.</p>
 
             <section className="mt-6 rounded-2xl border-2 border-ink bg-paper p-4">
-              <h2 className="text-sm font-semibold text-ink-soft">Your order</h2>
+              <h2 className="text-sm font-semibold text-ink-soft">Order summary</h2>
               <ul className="mt-2 divide-y divide-line">
                 {lines.map((p) => (
                   <li key={p.id} className="flex items-baseline justify-between gap-4 py-2">
@@ -162,51 +250,19 @@ export default function Checkout(props: Props) {
                     <span className="font-semibold">${lineTotal(p, qty[p.id])}</span>
                   </li>
                 ))}
+                <li className="flex items-baseline justify-between gap-4 py-2">
+                  <span>
+                    <span className="font-bold">{place?.name}</span>{' '}
+                    <span className="text-ink-soft">
+                      · {chosenDate?.date} · {place?.time}
+                    </span>
+                  </span>
+                </li>
               </ul>
-            </section>
-
-            <section className="mt-8">
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h2 className="text-lg font-bold">Pickup date</h2>
-                <p className="text-right text-sm text-ink-soft">
-                  {place?.name} pickups at {place?.time}
-                  <span className="mt-0.5 block text-xs">Time might vary on the day of delivery</span>
-                </p>
+              <div className="mt-2 flex items-baseline justify-between border-t border-line pt-3">
+                <span className="font-semibold">Pay at pickup</span>
+                <span className="font-display text-2xl">${total}</span>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {dates.map((d) => {
-                  const on = d.id === date
-                  return (
-                    <motion.button key={d.id} whileTap={tap} transition={tapTransition} onClick={() => setDate(d.id)} aria-pressed={on} className={`relative rounded-xl border-2 px-3 py-3 text-center transition-colors duration-200 ease-out ${on ? 'border-ink text-cream' : 'border-line bg-paper hover:border-ink-soft'}`}>
-                      {on && <motion.span layoutId="checkout-date" transition={{ duration: 0.24, ease: EASE }} className="absolute -inset-0.5 rounded-xl bg-ink" />}
-                      <span className="relative block text-sm">{d.day}</span>
-                      <span className="relative block font-bold">{d.date}</span>
-                    </motion.button>
-                  )
-                })}
-              </div>
-            </section>
-
-            <section className="mt-8">
-              <h2 className="mb-3 text-lg font-bold">Pickup location</h2>
-              <div role="radiogroup" aria-label="Pickup location" className="mb-4 grid gap-2">
-                {allowedLocations.map((l) => {
-                  const on = l.id === place?.id
-                  return (
-                    <motion.button key={l.id} role="radio" aria-checked={on} whileTap={{ scale: 0.98 }} transition={tapTransition} onClick={() => setLocationId(l.id)} className={`flex items-center gap-3 rounded-xl border-2 bg-paper px-4 py-3 text-left transition-colors duration-150 ease-out ${on ? 'border-ink' : 'border-line hover:border-ink-soft'}`}>
-                      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-orange' : 'border-line'}`}>
-                        <RadioDot on={on} className="h-2.5 w-2.5 rounded-full bg-orange" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-bold">{l.name}</span>
-                        <span className="block truncate text-sm text-ink-soft">{l.area}</span>
-                      </span>
-                      <span className="text-sm font-semibold whitespace-nowrap">{l.time}</span>
-                    </motion.button>
-                  )
-                })}
-              </div>
-              {place && <PickupMap location={place} when={`${pickup} · ${place.time}`} />}
             </section>
 
             <section className="mt-8 grid gap-4">
