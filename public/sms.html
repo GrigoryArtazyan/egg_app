@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opening Messages...</title>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const to = params.get("to") || "";
+    const body = params.get("body") || "";
+    // Redirect straight to iMessage/SMS on iOS
+    window.location.href = `sms:${to}&body=${encodeURIComponent(body)}`;
+  </script>
+</head>
+<body style="font-family: sans-serif; padding: 20px; text-align: center;">
+  <p>Opening Messages...</p>
+  <p id="fallback"></p>
+  <script>
+    // Manual tap button just in case iOS pauses the auto-redirect
+    const link = document.createElement("a");
+    link.href = `sms:${to}&body=${encodeURIComponent(body)}`;
+    link.innerText = "Tap here to open Messages";
+    link.style = "display:inline-block; padding:12px 20px; background:#007AFF; color:white; border-radius:8px; text-decoration:none;";
+    document.getElementById("fallback").appendChild(link);
+  </script>
+</body>
+</html>
